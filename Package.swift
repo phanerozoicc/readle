@@ -25,7 +25,7 @@ let package = Package(
         ]),
         .target(name: "ReadleCore", dependencies: [
             "ReadleScheduler",
-            .product(name: "GRDB", package: "GRDB.swift"),
+            .product(name: "GRDB", package: "grdb.swift"),
         ]),
         .target(name: "ReadleModel", dependencies: [
             "ReadleCore", "ReadleDictionary", "ReadleLLM", "ReadleSources", "ReadleSpeech",
