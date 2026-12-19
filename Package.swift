@@ -10,7 +10,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", .upToNextMajor(from: "7.0.0")),
-        .package(url: "https://github.com/nmdias/FeedKit.git", .upToNextMajor(from: "9.11.0")),
+        .package(url: "https://github.com/nmdias/FeedKit.git", .upToNextMajor(from: "10.10.4")),
         .package(url: "https://github.com/scinfu/SwiftSoup.git", .upToNextMajor(from: "2.7.0")),
     ],
     targets: [
@@ -41,6 +41,7 @@ let package = Package(
         .testTarget(name: "ReadleDictionaryTests", dependencies: ["ReadleDictionary"]),
         .testTarget(name: "ReadleLLMTests", dependencies: ["ReadleLLM"]),
         .testTarget(name: "ReadleSourcesTests", dependencies: ["ReadleSources"]),
+        .testTarget(name: "ReadleDesignTests", dependencies: ["ReadleDesign"]),
         .testTarget(name: "ReadleCoreTests", dependencies: ["ReadleCore"]),
         .testTarget(name: "ReadleModelTests", dependencies: ["ReadleModel"]),
     ],
