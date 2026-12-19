@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Readle 阅读学习应用交互原型。以文章为起点，慢慢读懂英语。">
+  <title>Readle · 今日阅读</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --desktop: #cbd9ea; --paper: #fff; --sidebar: #eef3fa94; --panel: #f7f8fa;
+      --surface: #fff; --chrome: #f7f9fc8f; --ink: #1d1d1f; --secondary: #606570;
+      --glass-fill: #f7faffae; --glass-edge: #ffffffc9; --glass-shadow: inset 0 1px 0 #ffffffed, inset 0 -1px 0 #a6b1c02b, 0 3px 14px #25384f12;
+      --muted: #77777e; --line: #dedee2; --hover: #e7e7ec;
+      --accent: #007aff; --accent-soft: #e2edfc; --highlight: #eef4fc; --selected: #cfe4ff;
+      --blue: #2875c7; --blue-soft: #eaf2fe; --green: #2b8751; --green-soft: #eaf5ee;
+      --reading-size: 21px; --sidebar-width: 208px; --inspector-width: 308px;
+      --sidebar-space: var(--sidebar-width); --inspector-space: var(--inspector-width);
+      --shadow: 0 24px 70px -18px #28364838, 0 2px 6px #00000014;
+    }
+    html[data-theme="paper"] { --paper: #faf8f2; --highlight: #e8eef5; }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --desktop: #1c2026; --paper: #242426; --sidebar: #29292c; --panel: #2c2c2e;
+      --surface: #3a3a3c; --chrome: #303033ae; --ink: #f2f2f7; --secondary: #b2b2ba;
+      --glass-fill: #303845bd; --glass-edge: #ffffff28; --glass-shadow: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #ffffff0a, 0 3px 14px #00000028;
+      --muted: #a0a0a9; --line: #444448; --hover: #424247;
+      --accent: #409cff; --accent-soft: #1e3c60; --highlight: #293849; --selected: #234e7c;
+      --blue: #72b4ff; --blue-soft: #23384f; --green: #7bc798; --green-soft: #293c30;
+      --shadow: 0 24px 70px -18px #00000090;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--desktop); background-image: linear-gradient(138deg, #ffffff35 0%, #ffffff00 44%, #8faaca20 44.2%, #ffffff00 72%), linear-gradient(25deg, #adc4e145, #ffffff2b 62%, #b4cbe924); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; border: 0; background: none; }
+    button:disabled { opacity: .38; cursor: default; }
+    button, a { touch-action: manipulation; }
+    button, a, .token { transition: background .12s, color .12s; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #007aff70; outline-offset: 2px; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .app { width: calc(100% - 64px); max-width: 1440px; height: calc(100dvh - 56px); min-height: 540px; margin: 28px auto; border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: var(--shadow), 0 0 0 1px #1c344b16, inset 0 1px #ffffffa6; overflow: hidden; background: var(--paper); display: grid; grid-template-rows: 68px minmax(0, 1fr); }
+    .titlebar { position: relative; z-index: 5; display: grid; grid-template-columns: var(--sidebar-space) minmax(0, 1fr) auto; user-select: none; background: var(--glass-fill); border-bottom: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
+    .window-leading { display: flex; align-items: center; padding: 0 20px; gap: 25px; }
+    .window-leading .icon-button { border-radius: 50%; width: 34px; height: 34px; }
+    .traffic-lights { display: flex; gap: 8px; align-items: center; }
+    .traffic-lights i, .traffic-lights .close-light { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px #00000012; }
+    .traffic-lights .close-light { display: grid; place-items: center; padding: 0; color: #6b2723; background: #ff5f57; }
+    .traffic-lights .close-light span { opacity: 0; font-size: 10px; line-height: 10px; font-weight: 700; }
+    .traffic-lights .close-light:hover span { opacity: 1; }
+    .traffic-lights i:nth-child(2) { background: #febc2e; }
+    .traffic-lights i:nth-child(3) { background: #28c840; }
+    .icon-button { min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--secondary); padding: 5px; }
+    .icon-button:hover { background: var(--hover); color: var(--ink); }
+    .icon-button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+    .titlebar-center { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 22px; min-width: 0; }
+    .window-title { display: flex; flex-direction: column; gap: 3px; }
+    .window-title strong { font-size: 13px; font-weight: 600; }
+    .window-title span { font-size: 11px; color: var(--secondary); }
+    .titlebar-actions { display: flex; align-items: center; justify-content: flex-end; padding: 0 17px 0 0; }
+    .toolbar-group { display: flex; align-items: center; gap: 3px; padding: 3px 5px; background: var(--glass-fill); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 999px; -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+    .toolbar-group .icon-button { width: 32px; height: 32px; border-radius: 50%; color: var(--ink); }
+    .workspace { display: grid; grid-template-columns: var(--sidebar-space) minmax(0, 1fr) var(--inspector-space); min-height: 0; position: relative; }
+    .workspace > .sidebar { grid-column: 1; }
+    .workspace > .reader { grid-column: 2; }
+    .workspace > .inspector { grid-column: 3; }
+    .sidebar { min-height: 0; overflow: auto; padding: 13px 12px 15px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: stretch; background: var(--glass-fill); border-right: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(28px) saturate(1.4); backdrop-filter: blur(28px) saturate(1.4); }
+    .section-label { margin: 23px 10px 8px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .section-label:first-child { margin-top: 0; }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 11px; color: var(--ink); text-align: left; line-height: 18px; border: 1px solid transparent; }
+    .nav-item .icon { color: var(--accent); width: 17px; height: 17px; }
+    .nav-item:hover { background: var(--hover); }
+    .nav-item.active { background: var(--glass-fill); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); font-weight: 500; }
+    .nav-item .count { margin-left: auto; font-size: 11px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+    .path-summary { align-self: start; margin: 30px 11px 0; padding-top: 21px; border-top: 1px solid #8997aa29; }
+    .path-summary .eyebrow { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .path-title { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 11px; }
+    .path-title strong { font-size: 13px; font-weight: 500; }
+    .path-title span { margin-left: auto; font-size: 11px; color: var(--muted); }
+    .path-stops { display: flex; align-items: center; gap: 3px; }
+    .path-stops i { height: 4px; border-radius: 2px; background: var(--line); flex: 1; }
+    .path-stops i:first-child { background: var(--accent); }
+    .path-foot { display: flex; justify-content: space-between; margin-top: 9px; font-size: 11px; color: var(--muted); }
+    .path-foot b { color: var(--secondary); font-weight: 400; }
+    .sidebar-bottom { align-self: end; margin-top: 0; padding-top: 18px; }
+    .settings-entry { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; text-align: left; border-radius: 9px; color: var(--secondary); font-size: 12px; }
+    .settings-entry:hover { color: var(--ink); background: var(--glass-fill); }
+    .settings-entry .icon { width: 17px; height: 17px; }
+    .prototype-label { display: flex; align-items: center; justify-content: space-between; padding: 2px 10px 0; color: var(--muted); font-size: 10px; }
+    .prototype-label .icon { width: 11px; height: 11px; }
+    .reader { min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; margin: 0 10px 10px 0; border-radius: 15px; background: var(--paper); box-shadow: 0 0 0 1px #ffffff52; overflow: hidden; }
+    .reader::after { content: ""; position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(to bottom, transparent, var(--paper) 48%); }
+    .segmented { display: inline-flex; gap: 1px; padding: 3px; background: var(--glass-fill); border: 1px solid var(--glass-edge); border-radius: 999px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+    .segmented button { padding: 7px 16px; border-radius: 999px; color: var(--secondary); font-size: 11px; white-space: nowrap; }
+    .segmented button[aria-pressed="true"], .segmented button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 5px #24364e1a, inset 0 1px #ffffffb3; color: var(--ink); }
+    .reader-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; scroll-behavior: smooth; scroll-padding-block: 20px; }
+    .reading-column { max-width: 722px; padding: 44px 60px 110px; margin: auto; }
+    .article-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--secondary); }
+    .article-heading { margin: 10px 0 12px; font-size: 30px; line-height: 1.22; font-weight: 650; letter-spacing: -.025em; }
+    .article-subtitle { color: var(--secondary); font-size: 12px; line-height: 1.7; margin: 0 0 15px; }
+    .article-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 23px; font-size: 11px; color: var(--muted); }
+    .article-meta .dot { width: 2px; height: 2px; border-radius: 50%; background: var(--muted); }
+    .level-badge { display: inline-flex; align-items: center; gap: 5px; color: var(--secondary); }
+    .level-badge .icon { width: 12px; height: 12px; }
+    .article-tools { margin-left: auto; display: flex; gap: 5px; }
+    .article-tools .icon-button { min-width: 25px; height: 25px; }
+    .article-tools .icon { width: 15px; height: 15px; }
+    .article { font-family: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: var(--reading-size); line-height: 1.85; letter-spacing: -.005em; overflow-wrap: break-word; }
+    .article p { margin: 0 0 22px; }
+    .sentence { border-radius: 2px; transition: background .12s; }
+    .sentence.is-active { background: var(--blue-soft); box-shadow: 0 2px var(--blue-soft), 0 -2px var(--blue-soft); }
+    .sentence.is-playing { background: var(--green-soft); box-shadow: 0 2px var(--green-soft), 0 -2px var(--green-soft); }
+    .token { border-radius: 2px; background: none; padding: 1px 0 2px; cursor: pointer; border-bottom: 1px solid transparent; }
+    .token.learning { background: var(--highlight); border-bottom: 1px solid var(--blue); }
+    .token.known { background: none; border-color: transparent; }
+    .token.selected { background: var(--selected); border-color: var(--accent); border-bottom-style: solid; }
+    .token:hover { background: var(--selected); }
+    .no-highlights .token:not(.selected) { background: none; border-bottom-color: transparent; }
+    ::selection { background: #007aff38; }
+    .reading-note { display: flex; align-items: flex-start; gap: 7px; margin: 25px 0 22px; font-size: 11px; line-height: 1.75; color: var(--muted); }
+    .reading-note .icon { width: 13px; height: 13px; margin-top: 3px; }
+    .article-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 0 5px; border-top: 1px solid var(--line); }
+    .article-end p { margin: 0 0 5px; font-size: 13px; font-weight: 500; }
+    .article-end small { color: var(--muted); font-size: 11px; }
+    .text-button { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 12px; padding: 5px 0; white-space: nowrap; }
+    .text-button:hover { opacity: .75; }
+    .text-button .icon { width: 14px; height: 14px; }
+    .player { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 56px; width: max-content; max-width: calc(100% - 36px); padding: 8px 18px 8px 10px; border: 1px solid var(--glass-edge); border-radius: 999px; background: var(--glass-fill); box-shadow: var(--glass-shadow), 0 9px 25px #283e5b12; -webkit-backdrop-filter: blur(24px) saturate(1.65); backdrop-filter: blur(24px) saturate(1.65); z-index: 4; }
+    .play-button { width: 37px; height: 37px; color: #fff; background: var(--accent); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; }
+    .play-button:hover { filter: brightness(.94); }
+    .play-button .icon { width: 19px; height: 19px; }
+    .play-symbol { fill: currentColor; stroke-width: 0; margin-left: 2px; }
+    .player-caption { min-width: 0; }
+    .player-caption strong { display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+    .player-caption small { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .audio-bars { display: inline-flex; align-items: center; gap: 2px; height: 8px; }
+    .audio-bars i { width: 2px; height: 3px; background: var(--accent); border-radius: 1px; }
+    .audio-bars i:nth-child(2n) { height: 7px; }
+    .audio-bars i:nth-child(3n) { height: 5px; }
+    .audio-bars.playing i { animation: sound .7s ease-in-out infinite alternate; }
+    .audio-bars.playing i:nth-child(2n) { animation-delay: -.3s; }
+    .player-right { margin-left: 35px; display: flex; align-items: center; gap: 14px; }
+    .rate-button { color: var(--secondary); font-size: 12px; min-width: 36px; border-radius: 5px; padding: 5px; font-variant-numeric: tabular-nums; }
+    .rate-button:hover { background: var(--hover); }
+    .player-divider { width: 1px; height: 18px; background: var(--line); }
+    .shadow-button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary); padding: 5px 0; white-space: nowrap; }
+    .shadow-button:hover { color: var(--accent); }
+    .shadow-button .icon { width: 16px; height: 16px; }
+    .inspector { min-height: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; margin: 0 10px 10px 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: none; }
+    .inspector-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 17px; min-height: 48px; flex: 0 0 auto; }
+    .inspector-tabs { display: flex; width: 100%; align-items: center; padding: 3px; gap: 1px; border-radius: 999px; background: #8997aa1a; }
+    .inspector-tabs button { font-size: 12px; color: var(--secondary); padding: 5px 10px; border-radius: 999px; flex: 1; }
+    .inspector-tabs button[aria-selected="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px #00000020; }
+    .inspector-close { display: inline-flex; margin-left: 7px; border-radius: 50%; }
+    #inspectorDecoration { display: none; }
+    .inspector-scroll { min-height: 0; overflow-y: auto; padding: 3px 21px 20px; flex: 1; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+    .word-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 11px 0 8px; }
+    .word-heading h2 { font-size: 29px; line-height: 1.2; font-weight: 600; margin: 0; letter-spacing: -.025em; overflow-wrap: anywhere; }
+    .pronounce { color: var(--accent); }
+    .pronounce .icon { width: 18px; height: 18px; }
+    .phonetic { color: var(--secondary); font-size: 12px; letter-spacing: .01em; margin: 0 0 20px; }
+    .phonetic span { font-size: 10px; margin-left: 8px; color: var(--muted); }
+    .definition { display: flex; gap: 10px; align-items: baseline; font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+    .part-of-speech { font-size: 12px; font-weight: 400; color: var(--muted); }
+    .plain-definition { color: var(--secondary); font-size: 12px; line-height: 1.75; margin: 0; }
+    .inspector-section { padding-top: 17px; margin-top: 20px; border-top: 1px solid var(--line); }
+    .inspector-section h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .inspector-section h3 .icon { width: 13px; height: 13px; color: var(--secondary); }
+    .context-quote { margin: 0; font-family: Georgia, serif; font-size: 17px; line-height: 1.7; }
+    .context-quote mark { background: var(--selected); color: var(--ink); border-radius: 2px; }
+    .context-translation { margin: 8px 0 0; font-size: 11px; color: var(--secondary); line-height: 1.7; }
+    .memory-note { margin-top: 20px; padding: 17px 0 0; border-top: 1px solid var(--line); }
+    .memory-note h3 { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin: 0 0 9px; }
+    .memory-note h3 .icon { width: 13px; height: 13px; color: var(--secondary); }
+    .memory-note p { font-size: 12px; line-height: 1.8; margin: 0; color: var(--secondary); }
+    .memory-note small { display: block; margin-top: 8px; color: var(--muted); font-size: 10px; }
+    .family-list { display: flex; flex-direction: column; gap: 11px; }
+    .family-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .family-row strong { font-size: 13px; font-weight: 400; }
+    .family-row span { color: var(--secondary); font-size: 11px; text-align: right; }
+    .more-meanings { margin-top: 18px; font-size: 12px; color: var(--secondary); line-height: 1.75; }
+    .more-meanings summary { cursor: pointer; color: var(--secondary); font-size: 11px; }
+    .more-meanings p { margin-bottom: 0; }
+    .inspector-footer { padding: 12px 17px 11px; border-top: 1px solid #8997aa29; }
+    .primary-button { background: var(--accent); color: #fff; border-radius: 999px; padding: 9px 15px; min-height: 32px; display: inline-flex; gap: 6px; align-items: center; justify-content: center; font-size: 12px; box-shadow: inset 0 1px 0 #ffffff42, 0 2px 6px #007aff16; }
+    .primary-button:hover { filter: brightness(.96); }
+    .primary-button .icon { width: 13px; height: 13px; }
+    .inspector-footer .primary-button { width: 100%; }
+    .primary-button.saved { background: var(--surface); color: var(--secondary); box-shadow: inset 0 0 0 1px var(--line); }
+    .known-button { display: block; padding: 9px 0 0; width: 100%; color: var(--secondary); font-size: 11px; }
+    .known-button:hover { color: var(--accent); }
+    .demo-note { margin: 9px 0 0; font-size: 9px; color: var(--muted); text-align: center; }
+    .sentence-card-title { margin: 12px 0; font-size: 15px; font-weight: 600; }
+    .sentence-lead { font-family: Georgia, serif; font-size: 19px; line-height: 1.65; margin: 0; }
+    .sentence-actions { display: flex; flex-wrap: wrap; gap: 15px; margin: 10px 0 20px; }
+    .sentence-actions .text-button { font-size: 11px; }
+    .skeleton { display: flex; flex-direction: column; gap: 11px; }
+    .skeleton-row { display: grid; grid-template-columns: 61px minmax(0, 1fr); gap: 9px; align-items: start; }
+    .skeleton-label { color: var(--secondary); font-size: 11px; line-height: 1.7; }
+    .skeleton-label small { display: block; color: var(--muted); font-size: 10px; }
+    .skeleton-value { font-family: Georgia, serif; font-size: 15px; line-height: 1.75; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+    .sentence-explanation { color: var(--secondary); line-height: 1.8; font-size: 12px; margin: 0; }
+    .grammar-chip { font-size: 10px; color: var(--blue); background: var(--blue-soft); padding: 4px 6px; border-radius: 4px; display: inline-flex; margin: 11px 0 0; }
+    .sentence-stage { padding: 5px 0 10px; }
+    .sentence-stage .stage-counter { color: var(--muted); font-size: 11px; margin-bottom: 22px; }
+    .sentence-stage .article { font-size: calc(var(--reading-size) + 4px); line-height: 1.8; }
+    .sentence-navigation { display: flex; align-items: center; justify-content: space-between; margin-top: 25px; padding-top: 15px; border-top: 1px solid var(--line); }
+    .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border: 1px solid var(--glass-edge); border-radius: 999px; color: var(--ink); font-size: 12px; background: var(--glass-fill); box-shadow: var(--glass-shadow); }
+    .secondary-button:hover { background: var(--hover); }
+    .secondary-button .icon { width: 13px; height: 13px; }
+    .source-panel { padding: 0 0 15px; color: var(--secondary); font-size: 12px; line-height: 1.85; }
+    .source-panel h2 { font-size: 18px; color: var(--ink); font-weight: 600; }
+    .source-panel .secondary-button { color: var(--accent); text-decoration: none; margin-top: 8px; }
+    .selection-toolbar { position: fixed; z-index: 20; display: flex; gap: 1px; padding: 5px; background: var(--glass-fill); color: var(--ink); border: 1px solid var(--glass-edge); border-radius: 999px; box-shadow: var(--glass-shadow), 0 5px 20px #00000020; max-width: calc(100vw - 24px); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); }
+    .selection-toolbar button { font-size: 11px; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+    .selection-toolbar button:hover { background: var(--accent); color: white; }
+    .selection-toolbar .separator { width: 1px; margin: 4px 3px; background: var(--line); }
+    .settings-dialog { width: min(440px, calc(100vw - 32px)); }
+    .settings-section { border: 0; border-top: 1px solid var(--line); margin: 0 0 20px; padding: 18px 0 0; }
+    .settings-section legend { padding: 0 9px 0 0; font-size: 12px; font-weight: 600; }
+    .settings-section:last-child { margin-bottom: 0; }
+    .settings-description { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 10px 0 0; }
+    .font-controls { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 6px; height: 32px; overflow: hidden; background: var(--surface); }
+    .font-controls button { width: 56px; align-self: stretch; font-size: 17px; }
+    .font-controls button:hover { background: var(--hover); }
+    .font-controls span { font-size: 11px; color: var(--muted); }
+    .theme-options { display: flex; gap: 9px; margin: 15px 0; }
+    .theme-swatch { flex: 1; height: 36px; border: 1px solid #00000020; border-radius: 6px; font-size: 11px; }
+    .theme-swatch[data-theme-choice="light"] { background: #fff; color: #333; }
+    .theme-swatch[data-theme-choice="paper"] { background: #faf8f2; color: #524d43; }
+    .theme-swatch[data-theme-choice="dark"] { background: #29292c; color: #eee; }
+    .theme-swatch[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .setting-toggle { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--secondary); padding: 6px 0; }
+    .setting-toggle input { accent-color: var(--accent); }
+    .voice-select { font-size: 11px; border: 1px solid var(--line); background: var(--surface); padding: 3px; color: var(--ink); border-radius: 5px; }
+    dialog { border: 1px solid var(--glass-edge); border-radius: 22px; background: var(--panel); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); max-height: min(650px, calc(100dvh - 48px)); box-shadow: var(--glass-shadow), 0 25px 90px #00000038; -webkit-backdrop-filter: blur(35px) saturate(1.5); backdrop-filter: blur(35px) saturate(1.5); }
+    dialog::backdrop { background: #00000030; backdrop-filter: blur(2px); }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 24px 26px 18px; }
+    .dialog-header h2 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+    .dialog-header p { color: var(--secondary); font-size: 12px; margin: 0; line-height: 1.75; }
+    .dialog-body { padding: 0 26px 26px; }
+    .library-book { width: 100%; display: flex; align-items: center; gap: 19px; border-top: 1px solid var(--line); padding: 22px 0; text-align: left; }
+    .book-cover { width: 65px; height: 86px; border-radius: 2px 5px 5px 2px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; box-shadow: inset 3px 0 #00000008, 1px 2px 3px #0000000a; flex-shrink: 0; }
+    .book-cover .icon { width: 25px; height: 25px; stroke-width: 1.3; }
+    .library-book h3 { font-weight: 600; font-size: 17px; line-height: 1.4; margin: 0 0 10px; }
+    .library-book p { color: var(--secondary); font-size: 11px; margin: 0; }
+    .library-book > .icon { margin-left: auto; color: var(--muted); width: 15px; }
+    .empty-state { text-align: center; padding: 30px 15px; color: var(--secondary); line-height: 1.8; }
+    .empty-state > .icon { width: 30px; height: 30px; color: var(--secondary); margin-bottom: 11px; }
+    .review-word { font-size: 32px; font-weight: 600; text-align: center; margin: 20px 0 18px; }
+    .review-context { font-family: Georgia, serif; font-size: 20px; line-height: 1.8; text-align: center; margin: 0 10px 25px; }
+    .review-answer { text-align: center; color: var(--secondary); font-size: 14px; line-height: 1.8; margin-bottom: 22px; }
+    .review-actions { display: flex; gap: 10px; justify-content: center; padding-top: 13px; }
+    .dialog-footnote { margin: 22px 0 0; text-align: center; font-size: 10px; color: var(--muted); line-height: 1.75; }
+    .grammar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grammar-node { text-align: left; padding: 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .grammar-node:hover { border-color: var(--accent); }
+    .grammar-node strong { display: block; font-size: 12px; font-weight: 500; margin-bottom: 7px; }
+    .grammar-node small { color: var(--muted); font-size: 11px; }
+    .grammar-lesson { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 17px; }
+    .grammar-lesson h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+    .grammar-lesson p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--secondary); }
+    .grammar-lesson blockquote { margin: 12px 0 0; font-size: 18px; font-family: Georgia, serif; line-height: 1.7; }
+    .practice-sentence { font-family: Georgia, serif; font-size: 25px; line-height: 1.7; margin: 10px 0 20px; }
+    .practice-note { color: var(--secondary); font-size: 12px; line-height: 1.8; }
+    .dictation-input { width: 125px; max-width: 100%; font: inherit; font-size: 22px; border: 0; border-bottom: 1px solid var(--accent); background: transparent; color: var(--ink); text-align: center; border-radius: 0; }
+    .answer-feedback { font-size: 12px; line-height: 1.8; color: var(--green); min-height: 24px; margin-top: 16px; }
+    .recap { display: flex; justify-content: space-around; padding: 22px 0 28px; border-top: 1px solid var(--line); }
+    .recap strong { display: block; font-size: 30px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+    .recap span { display: block; margin-top: 9px; color: var(--secondary); font-size: 11px; }
+    .desktop-preview { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: radial-gradient(ellipse at 18% 6%, #ffffff77, transparent 38%), radial-gradient(ellipse at 78% 76%, #7293bb55, transparent 42%), linear-gradient(145deg, #c5d6ec, #93accd 56%, #d9e2ed); }
+    .desktop-menubar { position: absolute; inset: 0 0 auto; height: 32px; padding: 0 19px; display: flex; align-items: center; gap: 18px; color: #263445; background: #f8fbff8c; border-bottom: 1px solid #ffffff92; -webkit-backdrop-filter: blur(25px) saturate(1.4); backdrop-filter: blur(25px) saturate(1.4); font-size: 11px; }
+    .desktop-menubar strong { font-size: 12px; }
+    .desktop-menubar time { margin-left: auto; }
+    .desktop-caption { position: absolute; top: 13%; left: 8%; color: #1c3247e6; text-shadow: 0 1px 0 #ffffff8c; }
+    .desktop-caption strong { display: block; font-size: 22px; font-weight: 500; }
+    .desktop-caption span { display: block; margin-top: 6px; font-size: 12px; }
+    .desktop-dock { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: end; gap: 7px; padding: 7px 9px 5px; border: 1px solid #ffffffbc; border-radius: 17px; background: #f8fbff99; box-shadow: inset 0 1px 0 #ffffffdc, 0 5px 25px #25374d28; -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); }
+    .dock-app { width: 48px; display: grid; justify-items: center; gap: 2px; padding: 2px; }
+    .dock-app-icon { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid #ffffffa6; border-radius: 11px; color: white; font-size: 20px; font-weight: 650; background: linear-gradient(150deg, #82caff, #2877d4 62%, #1e509c); box-shadow: inset 0 1px 0 #ffffffa6, 0 3px 7px #193b6238; }
+    .dock-app small { color: #263445; font-size: 8px; }
+    .desktop-preview-note { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); max-width: 310px; text-align: center; color: #263445a0; font-size: 12px; line-height: 1.8; }
+    .desktop-widget { position: fixed; z-index: 120; right: 25px; bottom: 92px; width: 300px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: 21px; background: var(--glass-fill); color: var(--ink); box-shadow: var(--glass-shadow), 0 16px 45px #243c5a24; -webkit-backdrop-filter: blur(30px) saturate(1.55); backdrop-filter: blur(30px) saturate(1.55); }
+    .widget-toolbar { display: flex; align-items: center; gap: 8px; min-height: 39px; padding: 6px 9px 5px 12px; border-bottom: 1px solid #8997aa20; }
+    .widget-drag { display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 0; cursor: grab; color: var(--secondary); font-size: 10px; user-select: none; touch-action: none; }
+    .widget-drag:active { cursor: grabbing; }
+    .widget-drag .icon { width: 14px; height: 14px; }
+    .widget-toolbar .icon-button { min-width: 26px; width: 26px; height: 26px; border-radius: 50%; }
+    .widget-view { padding: 12px 15px 14px; }
+    .widget-summary { width: 100%; display: flex; align-items: center; gap: 12px; padding: 2px 0 9px; text-align: left; }
+    .widget-ring { width: 39px; height: 39px; flex: 0 0 auto; }
+    .widget-summary-copy { min-width: 0; flex: 1; }
+    .widget-summary-copy strong { display: block; font-size: 13px; font-weight: 600; }
+    .widget-summary-copy small { display: block; margin-top: 4px; color: var(--secondary); font-size: 10px; }
+    .widget-review-count { padding: 6px 8px; border-radius: 10px; background: #ffffff69; color: var(--secondary); font-size: 10px; white-space: nowrap; }
+    .widget-review-count b { color: var(--accent); font-size: 13px; }
+    .widget-progress { height: 5px; overflow: hidden; border-radius: 99px; background: #8997aa25; }
+    .widget-progress i { display: block; width: 52%; height: 100%; border-radius: inherit; background: var(--accent); }
+    .widget-button-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .widget-button-row .primary-button, .widget-button-row .secondary-button { min-height: 30px; font-size: 10px; }
+    .widget-task-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 2px 0 7px; }
+    .widget-task { display: flex; align-items: center; gap: 7px; min-height: 29px; color: var(--secondary); font-size: 10px; }
+    .widget-task .icon { width: 13px; height: 13px; color: var(--green); }
+    .widget-task.todo .icon { color: var(--muted); }
+    .widget-task time { margin-left: auto; color: var(--muted); font-size: 9px; }
+    .widget-card-eyebrow { color: var(--secondary); font-size: 10px; }
+    .widget-card-title { margin: 9px 0 7px; font-size: 19px; line-height: 1.35; font-weight: 600; }
+    .widget-card-copy { min-height: 36px; margin: 0; color: var(--secondary); font-family: Georgia, serif; font-size: 14px; line-height: 1.65; }
+    .widget-card-answer { margin: 8px 0 0; color: var(--green); font-size: 11px; line-height: 1.6; }
+    .widget-card-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+    .widget-card-controls .text-button { font-size: 10px; }
+    .widget-layout-switch { display: flex; gap: 2px; margin: 0 12px 12px; padding: 3px; border-radius: 999px; background: #8997aa17; }
+    .widget-layout-switch button { flex: 1; min-height: 25px; border-radius: 999px; color: var(--secondary); font-size: 9px; }
+    .widget-layout-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px #1b2c441c; }
+    .toast { position: fixed; bottom: 35px; left: 50%; transform: translateX(-50%); z-index: 80; background: var(--panel); color: var(--ink); border: 1px solid #00000018; border-radius: 9px; padding: 11px 17px; box-shadow: 0 6px 22px #00000026; font-size: 12px; max-width: calc(100vw - 30px); line-height: 1.6; text-align: center; pointer-events: none; }
+    .panel-backdrop { display: none; }
+    .fade-in { animation: appear .16s ease-out; }
+    @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sound { to { transform: scaleY(.45); } }
+    .app.inspector-hidden { --inspector-space: 0px; }
+    .app.inspector-hidden .inspector { display: none; }
+    .app.sidebar-hidden { --sidebar-space: 0px; }
+    .app.sidebar-hidden .sidebar { display: none; }
+    .app.sidebar-hidden .window-leading { position: absolute; height: 67px; width: 155px; }
+    .app.sidebar-hidden .titlebar-center { padding-left: 165px; }
+    .app[hidden] { display: none !important; }
+    html.desktop-mode { overflow: hidden; }
+    html.desktop-mode .desktop-preview { display: block; }
+    .desktop-preview[hidden], .desktop-widget[hidden] { display: none !important; }
+    .widget-view[hidden] { display: none !important; }
+    .sidebar-bottom { grid-row: 4; }
+    html.reduce-transparency { --glass-fill: var(--surface); --glass-edge: var(--line); --panel: var(--surface); --chrome: var(--surface); }
+    .reduce-transparency .titlebar, .reduce-transparency .sidebar, .reduce-transparency .toolbar-group, .reduce-transparency .segmented, .reduce-transparency .player, .reduce-transparency dialog, .reduce-transparency .selection-toolbar, .reduce-transparency .desktop-widget, .reduce-transparency .desktop-preview { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    @media (max-width: 1250px) {
+      :root { --sidebar-width: 194px; --inspector-width: 288px; }
+      .app { width: calc(100% - 32px); margin: 16px; height: calc(100dvh - 32px); }
+      .window-leading { gap: 18px; padding-left: 17px; }
+      .reading-column { padding: 35px 36px 110px; }
+      .article-heading { font-size: 28px; }
+      .player-right { margin-left: 20px; gap: 12px; }
+    }
+    @media (max-width: 1030px) {
+      :root { --sidebar-width: 190px; --inspector-width: 300px; }
+      .app { --inspector-space: 0px; }
+      .inspector { display: none; }
+      .app.inspector-open .inspector { display: flex; position: absolute; right: 10px; top: 0; bottom: 10px; width: var(--inspector-width); margin: 0; z-index: 16; box-shadow: -10px 0 35px #00000018; }
+      .app.inspector-open .panel-backdrop { display: block; position: absolute; inset: 0; z-index: 15; background: #00000012; }
+      .reading-column { max-width: 700px; padding: 36px 42px 110px; }
+      .titlebar-center { gap: 12px; padding-left: 18px; }
+      .segmented button { padding-left: 12px; padding-right: 12px; }
+      .player-right { margin-left: 24px; }
+    }
+    @media (max-width: 650px) {
+      .app { --sidebar-space: 0px; --inspector-space: 0px; width: 100%; margin: 0; border: 0; border-radius: 0; height: 100dvh; min-height: 420px; grid-template-rows: 64px minmax(0, 1fr); }
+      .sidebar { display: none; }
+      .window-leading, .app.sidebar-hidden .window-leading { position: absolute; width: 44px; padding: 0 6px; height: 63px; }
+      .traffic-lights, .window-title { display: none; }
+      .titlebar-center, .app.sidebar-hidden .titlebar-center { padding-left: 49px; padding-right: 10px; }
+      .titlebar-actions { padding-right: 9px; }
+      .toolbar-group { padding: 3px; gap: 0; }
+      .toolbar-group .icon-button { width: 28px; min-width: 28px; height: 28px; }
+      .segmented button { padding: 7px 10px; font-size: 10px; }
+      .reader { margin-left: 8px; margin-right: 8px; }
+      .app.sidebar-open .sidebar { display: grid; position: absolute; left: 8px; top: 0; bottom: 10px; width: 220px; z-index: 17; border-radius: 15px; background: var(--glass-fill); -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
+      .app.sidebar-open .panel-backdrop { display: block; position: absolute; inset: 0; z-index: 15; background: #00000020; }
+      .reading-column { padding: 29px 25px 110px; }
+      .article-heading { font-size: 28px; }
+      .article { font-size: calc(var(--reading-size) - 1px); }
+      .article-meta { gap: 7px; }
+      .article-end small { font-size: 10px; }
+      .player { padding: 7px 11px 7px 7px; bottom: 14px; gap: 9px; }
+      .player-right { gap: 10px; margin-left: 9px; }
+      .player-caption strong { font-size: 11px; }
+      .player-caption small { font-size: 9px; }
+      .shadow-button span { display: none; }
+      .dialog-header { padding: 22px 21px 17px; }
+      .dialog-body { padding: 0 21px 24px; }
+      .desktop-widget { bottom: 78px; right: 12px; width: min(300px, calc(100vw - 24px)); }
+      .toast { bottom: 85px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+    @media (prefers-reduced-transparency: reduce) { :root { --glass-fill: var(--surface); --glass-edge: var(--line); --panel: var(--surface); --chrome: var(--surface); } }
+  </style>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.7 5.7 3.6 3 4.5v15c3-1 6.4-.7 9 1 2.6-1.7 6-2 9-1v-15c-2.7-.9-6.5-.8-9 1Z"/><path d="M12 5.5v15M6 8h3m-3 4h3m6-4h3m-3 4h3"/></symbol>
+      <symbol id="i-today" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 3v3m8-3v3M4 10h16m-12 5h3m2 0h3m-8 3h3"/></symbol>
+      <symbol id="i-library" viewBox="0 0 24 24"><rect x="3" y="5" width="4" height="15" rx="1"/><rect x="9" y="3" width="4" height="17" rx="1"/><path d="m16 6 3-1 4 14-4 1Z"/></symbol>
+      <symbol id="i-review" viewBox="0 0 24 24"><rect x="5" y="6" width="13" height="15" rx="2"/><path d="M9 3h10a2 2 0 0 1 2 2v12M8 11h7m-7 4h4"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="11" cy="18" r="2.5"/><path d="m7.5 6 8 .5m1.3 2.7-4.3 6.3M6 8.5l4 7"/></symbol>
+      <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M9 5v14m-3-10h.1M6 12h.1m-.1 3h.1"/></symbol>
+      <symbol id="i-inspector" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M15 5v14"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="m11 5-6 5H2v4h3l6 5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+      <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Zm0 0 1-6m13-3L13 6"/></symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3C10 2 3 6 4 13c1 6 11 8 14 0 1-3 1-7 2-10ZM4 21l10-12"/></symbol>
+      <symbol id="i-light" viewBox="0 0 24 24"><path d="M8 16c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7Zm0 3h8m-6 3h4"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 7 3-3a5 5 0 0 1 7 7l-4 4m-2 2-3 3a5 5 0 0 1-7-7l4-4m0 7 8-8"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m-1-9H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="i-float" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 3 2 2-1 3 3 2 1 3h4l1-3 3-1 2-3-2-2 1-3-3-2-1-3Z"/><circle cx="10" cy="11.5" r="3"/></symbol>
+      <symbol id="i-lines" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app inspector-hidden" id="app">
+    <header class="titlebar">
+      <div class="window-leading">
+        <div class="traffic-lights"><button class="close-light" data-action="close-main-window" aria-label="关闭主窗口" title="关闭主窗口"><span>×</span></button><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+        <button class="icon-button" data-action="sidebar" aria-label="显示或隐藏侧栏" title="侧栏"><svg class="icon"><use href="#i-sidebar"/></svg></button>
+      </div>
+      <div class="titlebar-center">
+        <div class="window-title"><strong>今日学习</strong><span>已学 13 / 25 分钟</span></div>
+        <div class="segmented" aria-label="文章难度">
+          <button data-action="difficulty" data-value="easy" aria-pressed="true">适合我</button>
+          <button data-action="difficulty" data-value="hard" aria-pressed="false">难一点</button>
+          <button data-action="difficulty" data-value="source" aria-pressed="false">原文来源</button>
+        </div>
+      </div>
+      <div class="titlebar-actions"><div class="toolbar-group">
+        <button class="icon-button" data-action="sentence-mode" aria-pressed="false" aria-label="切换句子模式" title="句子模式"><svg class="icon"><use href="#i-lines"/></svg></button>
+        <button class="icon-button" data-action="inspector" aria-label="显示或隐藏讲解" title="讲解面板"><svg class="icon"><use href="#i-inspector"/></svg></button>
+      </div></div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="学习导航">
+        <h2 class="section-label">资料库</h2>
+        <nav class="nav-group" aria-label="主导航">
+          <button class="nav-item active" data-action="today" aria-current="page"><svg class="icon"><use href="#i-today"/></svg>今日学习</button>
+          <button class="nav-item" data-action="library"><svg class="icon"><use href="#i-library"/></svg>我的文章<span class="count">1</span></button>
+          <button class="nav-item" data-action="review"><svg class="icon"><use href="#i-review"/></svg>词汇复习<span class="count" id="reviewCount">2</span></button>
+          <button class="nav-item" data-action="grammar"><svg class="icon"><use href="#i-map"/></svg>语法地图</button>
+        </nav>
+
+        <div class="path-summary">
+          <div class="eyebrow">学习路径</div>
+          <div class="path-title"><strong>骨架期</strong><span>阶段 1 / 5</span></div>
+          <div class="path-stops" aria-label="学习路径第 1 阶段，共 5 阶段"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="path-foot"><b>86 / 500 词</b><span>已掌握</span></div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <button class="settings-entry" data-action="appearance" aria-label="设置" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg>设置</button>
+          <div class="prototype-label"><span>Readle · 交互原型</span><svg class="icon"><use href="#i-lock"/></svg></div>
+        </div>
+      </aside>
+
+      <main class="reader" aria-label="文章阅读">
+        <div class="reader-scroll" id="readerScroll" tabindex="-1">
+          <div class="reading-column">
+            <div class="article-eyebrow"><span id="readingModeLabel">阅读模式</span><span>·</span><span>新闻补充</span></div>
+            <h1 class="article-heading">A Battery You Can Eat</h1>
+            <p class="article-subtitle">一种可吞服的微型电池 · 新闻改写练习</p>
+            <div class="article-meta">
+              <span class="level-badge"><svg class="icon"><use href="#i-leaf"/></svg><span id="difficultyLabel">骨架期</span></span>
+              <span class="dot"></span><span id="wordCount"></span><span class="dot"></span><span>新闻改写示例</span>
+              <div class="article-tools">
+                <button class="icon-button" data-action="bookmark" aria-pressed="false" aria-label="收藏文章" title="收藏文章"><svg class="icon"><use href="#i-bookmark"/></svg></button>
+              </div>
+            </div>
+            <div id="articleContent"></div>
+            <div class="reading-note"><svg class="icon"><use href="#i-light"/></svg><span>点选标记词，看看它在这句话里的意思。拖选文字后，可以听读或查看整句。</span></div>
+            <div class="article-end">
+              <div><p>本篇学习记录</p><small>查看加入复习的词汇与已读句子。</small></div>
+              <button class="text-button" data-action="complete">完成阅读<svg class="icon"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <footer class="player" aria-label="朗读控制">
+          <button class="play-button" id="playButton" data-action="play" aria-label="播放文章" aria-pressed="false"><svg class="icon play-symbol"><use href="#i-play"/></svg></button>
+          <div class="player-caption"><strong id="voiceLabel">英音朗读</strong><small><span class="audio-bars" id="audioBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="playbackPosition">系统语音 · 逐句播放</span></small></div>
+          <div class="player-right">
+            <button class="rate-button" data-action="rate" id="rateButton" aria-label="语速 1 倍，点击切换">1.0×</button>
+            <span class="player-divider"></span>
+            <button class="shadow-button" data-action="shadow" title="跟读练习"><svg class="icon"><use href="#i-headphones"/></svg><span>跟读</span></button>
+            <button class="shadow-button" data-action="dictation" title="听写填空" aria-label="听写填空"><svg class="icon"><use href="#i-pen"/></svg></button>
+          </div>
+        </footer>
+      </main>
+
+      <aside class="inspector" id="inspector" aria-label="选词与句子讲解">
+        <div class="inspector-header">
+          <div class="inspector-tabs" role="tablist" aria-label="讲解视角">
+            <button id="wordTab" role="tab" data-action="word-tab" aria-selected="true" aria-controls="inspectorContent">词汇</button>
+            <button id="sentenceTab" role="tab" data-action="sentence" aria-selected="false" aria-controls="inspectorContent">句子</button>
+          </div>
+          <button class="icon-button inspector-close" data-action="close-inspector" aria-label="关闭讲解"><svg class="icon"><use href="#i-close"/></svg></button>
+          <svg class="icon" id="inspectorDecoration" aria-hidden="true" style="width:14px;height:14px;color:var(--muted)"><use href="#i-book"/></svg>
+        </div>
+        <div class="inspector-scroll" id="inspectorContent" role="tabpanel" aria-labelledby="wordTab"></div>
+        <div class="inspector-footer" id="inspectorFooter"></div>
+      </aside>
+      <button class="panel-backdrop" data-action="close-panels" aria-label="关闭侧栏和讲解"></button>
+    </div>
+  </div>
+
+  <div class="selection-toolbar" id="selectionToolbar" role="toolbar" aria-label="选区操作" hidden></div>
+
+  <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog-header"><div><h2 id="settingsTitle">设置</h2><p>阅读与听读偏好统一放在这里。</p></div><button class="icon-button" data-action="close-settings" aria-label="关闭设置"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <fieldset class="settings-section"><legend>阅读</legend>
+        <div class="font-controls"><button data-action="font" data-step="-1" aria-label="缩小字号">A−</button><span id="fontSizeLabel">21 px</span><button data-action="font" data-step="1" aria-label="放大字号">A＋</button></div>
+        <div class="theme-options" aria-label="阅读配色">
+          <button class="theme-swatch" data-action="theme" data-theme-choice="light" aria-pressed="true">浅色</button>
+          <button class="theme-swatch" data-action="theme" data-theme-choice="paper" aria-pressed="false">纸色</button>
+          <button class="theme-swatch" data-action="theme" data-theme-choice="dark" aria-pressed="false">深色</button>
+        </div>
+        <label class="setting-toggle">显示生词标记<input type="checkbox" id="highlightToggle" checked></label>
+        <label class="setting-toggle">减少透明效果<input type="checkbox" id="transparencyToggle"></label>
+      </fieldset>
+      <fieldset class="settings-section"><legend>听读</legend>
+        <label class="setting-toggle" for="voiceSelect">朗读口音<select class="voice-select" id="voiceSelect"><option value="en-GB">英音</option><option value="en-US">美音</option></select></label>
+        <label class="setting-toggle">点词自动发音<input type="checkbox" id="autoSpeakToggle"></label>
+      </fieldset>
+      <fieldset class="settings-section"><legend>桌面浮动窗</legend>
+        <label class="setting-toggle">启用 Readle 桌面浮动窗<input type="checkbox" id="widgetEnabledToggle"></label>
+        <label class="setting-toggle" for="widgetLayoutSelect">悬浮窗内容<select class="voice-select" id="widgetLayoutSelect"><option value="progress">今日进度</option><option value="tasks">今日任务</option><option value="knowledge">知识卡片</option></select></label>
+        <button class="secondary-button" data-action="desktop-preview"><svg class="icon"><use href="#i-float"/></svg>预览关闭主窗口</button>
+        <p class="settings-description">启用后，关闭主窗口仍可查看今日进度、学习任务或知识卡片。本页用桌面场景模拟独立窗口，不发送系统通知。</p>
+      </fieldset>
+    </div>
+  </dialog>
+
+  <dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-header"><div><h2 id="modalTitle"></h2><p id="modalSubtitle"></p></div><button class="icon-button" data-action="close-modal" aria-label="关闭窗口"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-body" id="modalBody"></div></dialog>
+
+  <section class="desktop-preview" id="desktopPreview" hidden aria-label="macOS 桌面预览">
+    <header class="desktop-menubar"><strong><svg class="icon" style="width:13px;height:13px;vertical-align:-2px"><use href="#i-book"/></svg> Readle</strong><span>桌面浮动窗预览</span><time id="desktopClock">周日 13:42</time></header>
+    <div class="desktop-caption"><strong id="desktopCaptionTitle">主窗口已关闭</strong><span id="desktopCaptionDetail">启用桌面浮动窗后，学习提醒仍会留在这里。</span></div>
+    <p class="desktop-preview-note" id="desktopPreviewNote">浮动窗未启用。打开 Dock 中的 Readle，再到“设置”启用桌面浮动窗。</p>
+    <nav class="desktop-dock" aria-label="Dock"><button class="dock-app" data-action="open-main-window" aria-label="从 Dock 打开 Readle"><span class="dock-app-icon">R</span><small>Readle</small></button></nav>
+  </section>
+  <aside class="desktop-widget" id="desktopWidget" aria-label="Readle 桌面浮动窗" hidden>
+    <header class="widget-toolbar">
+      <span class="widget-drag" data-widget-drag aria-label="拖动悬浮窗" title="拖动悬浮窗">⠿ <span>Readle</span></span>
+      <button class="icon-button" data-action="open-main-window" aria-label="打开主窗口" title="打开 Readle"><svg class="icon"><use href="#i-arrow"/></svg></button>
+      <button class="icon-button" data-action="close-widget" aria-label="关闭悬浮窗" title="关闭悬浮窗"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <section class="widget-view" id="widgetProgressView" hidden>
+      <div class="widget-summary"><svg class="progress-ring widget-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="track" cx="21" cy="21" r="18"/><circle class="fill" cx="21" cy="21" r="18"/></svg><div class="widget-summary-copy"><strong>今天，已学 13 分钟</strong><small>目标 25 分钟 · 骨架期</small></div><span class="widget-review-count"><b id="widgetReviewCount">2</b> 待复习</span></div>
+      <div class="widget-progress"><i></i></div>
+      <div class="widget-button-row"><button class="primary-button" data-action="widget-read">继续阅读</button><button class="secondary-button" data-action="widget-review">开始复习</button></div>
+    </section>
+    <section class="widget-view" id="widgetTasksView" hidden>
+      <div class="widget-task-list"><div class="widget-task"><svg class="icon"><use href="#i-check"/></svg>单词复习<time>5 分</time></div><div class="widget-task"><svg class="icon"><use href="#i-check"/></svg>文章阅读<time>10 分</time></div><div class="widget-task todo"><svg class="icon"><use href="#i-today"/></svg>听读跟读<time>5 分</time></div><div class="widget-task todo"><svg class="icon"><use href="#i-map"/></svg>句子拆解<time>5 分</time></div></div>
+      <div class="widget-button-row"><button class="primary-button" data-action="widget-read">继续今天的学习</button></div>
+    </section>
+    <section class="widget-view" id="widgetKnowledgeView" hidden>
+      <div class="widget-card-eyebrow" id="widgetCardEyebrow"></div><h2 class="widget-card-title" id="widgetCardTitle"></h2><p class="widget-card-copy" id="widgetCardPrompt"></p><p class="widget-card-answer" id="widgetCardAnswer" hidden></p>
+      <div class="widget-card-controls"><button class="text-button" data-action="widget-reveal" id="widgetRevealButton">想好了，看答案</button><span><button class="icon-button" data-action="widget-previous" aria-label="上一张知识卡"><svg class="icon"><use href="#i-left"/></svg></button><button class="icon-button" data-action="widget-next" aria-label="下一张知识卡"><svg class="icon"><use href="#i-chevron"/></svg></button></span></div>
+    </section>
+    <nav class="widget-layout-switch" aria-label="悬浮窗内容">
+      <button data-action="widget-layout" data-layout="progress" aria-pressed="false">进度</button><button data-action="widget-layout" data-layout="tasks" aria-pressed="false">任务</button><button data-action="widget-layout" data-layout="knowledge" aria-pressed="false">知识</button>
+    </nav>
+  </aside>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    'use strict';
+
+    const icon = (name, extra = '') => `<svg class="icon ${extra}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const escapeHTML = text => String(text).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    const $ = selector => document.querySelector(selector);
+    const storageKey = 'readle-glass-prototype-v3';
+
+    const vocabulary = {
+      battery: { phonetic: '/ˈbætəri/', pos: 'n.', meaning: '电池', plain: '提供电能的装置。这里说的是一种新型电池。', memory: '把 battery 和身边的电池连在一起记：手机电池、手电筒电池，都是 battery。', family: [['batteries', '复数 · 多节电池'], ['battery life', '电池续航']], extra: '也可指一组同类设备。本句只需要记住“电池”。' },
+      swallow: { phonetic: '/ˈswɒləʊ/', pos: 'v.', meaning: '吞下，咽下', plain: '一个动作：让食物或别的东西经过喉咙进入身体。', memory: 'swallow 也可以指“燕子”。想象一只燕子飞过来，一口吞下小虫，把两个意思连在一起记。', family: [['swallowed', '过去式 · 吞下了'], ['swallowing', '现在分词 · 正在吞咽']], extra: '作名词时可表示“燕子”或“一次吞咽”。它们不是本句的意思。' },
+      magnet: { phonetic: '/ˈmæɡnət/', pos: 'n.', meaning: '磁铁', plain: '能吸引铁等材料的东西。这里用它引导电池移动。', memory: '想象冰箱上的小磁铁。看见它时，在心里说一遍 magnet。', family: [['magnetic', '形容词 · 有磁性的'], ['magnetism', '名词 · 磁性']], extra: '也可比喻“有吸引力的人或事物”，如 a tourist magnet。' },
+      device: { phonetic: '/dɪˈvaɪs/', pos: 'n.', meaning: '设备，装置', plain: '为了某个用途而做出来的设备。本句指医疗设备。', memory: '把手机、耳机、医疗仪器放在一起想：它们都可以叫 device。不要为了记忆而硬拆词根。', family: [['devices', '复数 · 多台设备'], ['medical device', '常用搭配 · 医疗器械']], extra: '也可以表示一种手段或方法。本句使用“设备”这个义项。' },
+      connect: { phonetic: '/kəˈnekt/', pos: 'v.', meaning: '连接', plain: '把两个东西连起来。connect to 表示“连接到”。', memory: '给手机插上充电线时，想一句：I connect my phone to the charger.', family: [['connection', '名词 · 连接'], ['connected', '形容词 · 已连接的']], extra: '也可用于联系、交通接驳等场景。本句指电池连接设备。' },
+      patient: { phonetic: '/ˈpeɪʃənt/', pos: 'n.', meaning: '病人', plain: '接受医生检查或治疗的人。这里是一个名词。', memory: '病人需要有耐心。patient 可以是“病人”，也可以是“有耐心的”。靠画面联系，不当成词源。', family: [['patients', '复数 · 病人们'], ['patient care', '常用搭配 · 病人护理']], extra: '作形容词表示“有耐心的”。例如：Be patient. 耐心一点。' },
+      power: { phonetic: '/ˈpaʊə/', pos: 'n.', meaning: '电力，能量', plain: '在 gives it power 里，power 是名词，表示设备需要的电能。', memory: '想想 power bank，充电宝为设备提供 power。', family: [['powerful', '形容词 · 强大的'], ['power supply', '常用搭配 · 电源']], extra: 'power 也可作动词，表示“为……供电”；但本句里不是动词。' },
+      thin: { phonetic: '/θɪn/', pos: 'adj.', meaning: '细的，薄的', plain: '说明物体的粗细或厚度。这里指这根面条电池很细。', memory: '想象一张薄纸和一根细线：都可以用 thin 描述。', family: [['thinner', '比较级 · 更细、更薄'], ['thinnest', '最高级 · 最细、最薄']], extra: '也可以形容人瘦，或液体稀薄。要看描述的是什么。' }
+    };
+    const lemma = { batteries: 'battery', swallows: 'swallow', swallowed: 'swallow', swallowing: 'swallow', magnets: 'magnet', devices: 'device', connects: 'connect', connected: 'connect', patients: 'patient' };
+
+    const articles = {
+      easy: [
+        [
+          { text: 'Scientists in Shanghai made a new kind of battery.', translation: '上海的科学家制造了一种新型电池。', parts: [['谁', '主语', 'Scientists in Shanghai'], ['做了什么', '谓语', 'made'], ['做出了什么', '宾语', 'a new kind of battery']], note: '先找到 made，就能把这句话读成“科学家制造了一种电池”。in Shanghai 补充说明科学家在哪里。', grammar: '一般过去时 · 描述已发生的事' },
+          { text: 'It looks like a noodle, so they call it a “B-noodle.”', translation: '它看起来像一根面条，所以他们把它叫作“B-noodle”。', parts: [['它看起来', '主句', 'It looks like a noodle'], ['所以', '连接词', 'so'], ['他们叫它', '第二个分句', 'they call it a “B-noodle”']], note: 'so 连接前因和后果。前半句的 It 和后半句的 it 都指上文的 battery，不是新出现的东西。', grammar: '因果连接 · so' }
+        ],
+        [
+          { text: 'The noodle is very thin, only one millimeter wide.', translation: '这根面条非常细，只有一毫米宽。', parts: [['说的是什么', '主语', 'The noodle'], ['它是什么样', '系动词与表语', 'is very thin'], ['补充尺寸', '补充说明', 'only one millimeter wide']], note: '这里没有“对谁做”的对象。is 把 noodle 和 thin 连起来，告诉你它是什么样。不要把每句话都硬套成“谁做了什么”。', grammar: '主系表 · 描述状态' },
+          { text: 'A patient can swallow it like food.', translation: '病人可以像吃食物一样把它吞下。', parts: [['谁', '主语', 'A patient'], ['能做什么', '谓语', 'can swallow'], ['吞下什么', '宾语', 'it'], ['怎样吞', '状语', 'like food']], note: 'can 表示“能、可以”，后面用动作原形 swallow。like food 是“像食物一样”，补充说明吞下的方式。it 指前文的面条电池。', grammar: '情态动词 · can + 动词原形' }
+        ],
+        [
+          { text: 'Inside the body, a small magnet helps the noodle find a medical device.', translation: '在身体里，一块小磁铁帮助这根面条找到医疗设备。', parts: [['在什么地方', '状语', 'Inside the body'], ['谁', '主语', 'a small magnet'], ['做了什么', '谓语', 'helps'], ['帮谁做什么', '宾语与补语', 'the noodle find a medical device']], note: '先读出“磁铁帮助面条”，再接上“找到设备”。help somebody do something 表示“帮助某人做某事”；help 后面也可以用 to do。', grammar: '常用结构 · help somebody do / to do' },
+          { text: 'The noodle connects to the device and gives it power for about one day.', translation: '面条电池连接到设备上，为它提供大约一天的电力。', parts: [['谁', '主语', 'The noodle'], ['动作一', '并列谓语', 'connects to the device'], ['动作二', '并列谓语', 'gives it power'], ['持续多久', '状语', 'for about one day']], note: '同一个 noodle 做了两个动作，所以 and 后面不用再写一次 the noodle。这里的 it 指 device；power 是名词，意思是“电力”。', grammar: '并列动作 · and' }
+        ],
+        [
+          { text: 'After one day, the noodle breaks down in the body.', translation: '一天之后，这根面条在身体里分解。', parts: [['什么时候', '时间状语', 'After one day'], ['什么东西', '主语', 'the noodle'], ['发生什么', '谓语', 'breaks down'], ['在什么地方', '地点状语', 'in the body']], note: 'break down 在这里一起表示“分解”，不要逐词翻成“打破、向下”。这句话没有宾语。', grammar: '短语动词 · break down' },
+          { text: 'The next day, the patient swallows a new one.', translation: '第二天，病人再吞下一根新的。', parts: [['什么时候', '状语', 'The next day'], ['谁', '主语', 'the patient'], ['做了什么', '谓语', 'swallows'], ['吞下什么', '宾语', 'a new one']], note: 'one 代替前面提过的 noodle，避免重复说 a new noodle。the patient 是一个人，所以一般现在时的 swallow 加 -s。', grammar: '替代词 · one' }
+        ],
+        [
+          { text: 'The team tested it in animals, but it is not ready for people yet.', translation: '团队已经在动物身上测试过，但它还不能用于人。', parts: [['已完成的事', '第一个分句', 'The team tested it in animals'], ['转折', '连接词', 'but'], ['现在的状态', '第二个分句', 'it is not ready for people yet']], note: 'but 表示转折：做过动物测试，不等于已经能给人使用。not ... yet 表示“还没有”。', grammar: '转折与否定 · but / not yet' }
+        ]
+      ],
+      hard: [
+        [
+          { text: 'Researchers in Shanghai have developed a thin, flexible battery that looks like a noodle.', translation: '上海的研究人员开发出一种细而柔韧、外形像面条的电池。', parts: [['谁', '主语', 'Researchers in Shanghai'], ['做了什么', '谓语', 'have developed'], ['开发了什么', '宾语', 'a thin, flexible battery'], ['哪一种电池', '定语从句', 'that looks like a noodle']], note: 'that looks like a noodle 紧跟 battery，补充描述这种电池长什么样。先读主干，再把描述接回来。', grammar: '定语从句 · that' },
+          { text: 'A patient could swallow it, allowing a magnet to guide it towards a medical device inside the body.', translation: '病人或许可以将它吞下，再由磁铁将它引导到体内的医疗设备附近。', parts: [['谁', '主语', 'A patient'], ['可能做什么', '谓语', 'could swallow it'], ['随后带来的事', '非谓语补充', 'allowing a magnet to guide it towards a medical device'], ['在什么地方', '位置补充', 'inside the body']], note: 'could 表达一种可能的应用方式，不代表已经能在人体中使用。allowing ... 补充说明吞下以后能发生什么。', grammar: '情态与非谓语 · could / allowing' }
+        ],
+        [
+          { text: 'Once connected, the battery supplies power for roughly a day before breaking down.', translation: '连接之后，电池会供电大约一天，然后分解。', parts: [['什么条件下', '省略的从句', 'Once connected'], ['什么东西', '主语', 'the battery'], ['做了什么', '谓语与宾语', 'supplies power'], ['持续及后续', '状语', 'for roughly a day before breaking down']], note: 'Once connected 可以理解为“一旦电池接上”。before 后面接 breaking down，说明分解发生在供电之后。', grammar: '省略结构 · once connected' },
+          { text: 'The team has tested the idea in animals, but further research is needed before it can be used in people.', translation: '团队已在动物中测试这一想法，但用于人之前仍需要进一步研究。', parts: [['已做的测试', '第一个分句', 'The team has tested the idea in animals'], ['还需要什么', '被动语态', 'further research is needed'], ['在什么之前', '时间从句', 'before it can be used in people']], note: 'is needed 强调“研究是被需要的”，不用特意说谁需要它。before 引出人体使用前必须完成的事情。', grammar: '被动语态 · is needed' }
+        ]
+      ]
+    };
+
+    const lessons = [
+      { title: '句子骨架', status: '正在熟悉', text: '先找谁，再找动作，再看动作涉及什么。不是每句话都有宾语，描述状态时也可以是“谁是什么样”。', example: 'Scientists made a battery.' },
+      { title: 'be 动词', status: '见过了', text: 'be 不一定表示动作。它能把“谁”与“是什么、怎么样”连起来。is、am、are 是它在现在时的常见样子。', example: 'The noodle is very thin.' },
+      { title: '一般现在时', status: '下一步', text: '讲一般情况、习惯或事实时常用。主语是单数的 he、she、it 时，普通动词通常要变化。', example: 'The noodle connects to the device.' },
+      { title: '词组与搭配', status: '在文章里遇见', text: '有些词放在一起才是完整的意思。break down 在这篇里表示“分解”，不能把每个词孤立地翻译。', example: 'The noodle breaks down.' }
+    ];
+    const widgetCards = [
+      { eyebrow: '复习词汇 · 1 / 3', title: 'swallow', prompt: '先想想这个词在这句话里的意思。', answer: '吞下，咽下。' },
+      { eyebrow: '语法提示 · 2 / 3', title: 'can + 动词原形', prompt: 'A patient can swallow it like food.', answer: 'can 后接动词原形，表示“可以做某事”。' },
+      { eyebrow: '阅读摘句 · 3 / 3', title: 'break down', prompt: 'The noodle breaks down in the body.', answer: '在这篇文章里，break down 表示“分解”。' }
+    ];
+
+    function loadPreferences() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (!saved || typeof saved !== 'object') return {};
+        return {
+          review: Array.isArray(saved.review) ? saved.review.filter(key => Object.hasOwn(vocabulary, key)) : undefined,
+          known: Array.isArray(saved.known) ? saved.known.filter(key => Object.hasOwn(vocabulary, key)) : undefined,
+          theme: ['light', 'paper', 'dark'].includes(saved.theme) ? saved.theme : undefined,
+          fontSize: Number.isInteger(saved.fontSize) && saved.fontSize >= 17 && saved.fontSize <= 27 ? saved.fontSize : undefined,
+          highlights: typeof saved.highlights === 'boolean' ? saved.highlights : undefined,
+          autoSpeak: typeof saved.autoSpeak === 'boolean' ? saved.autoSpeak : undefined,
+          reduceTransparency: saved.reduceTransparency === true,
+          voice: ['en-GB', 'en-US'].includes(saved.voice) ? saved.voice : undefined,
+          widgetEnabled: saved.widgetEnabled === true,
+          widgetLayout: ['progress', 'tasks', 'knowledge'].includes(saved.widgetLayout) ? saved.widgetLayout : 'progress',
+          widgetPosition: saved.widgetPosition && Number.isFinite(saved.widgetPosition.left) && Number.isFinite(saved.widgetPosition.top) ? { left: saved.widgetPosition.left, top: saved.widgetPosition.top } : null,
+          bookmark: saved.bookmark === true,
+          completed: saved.completed === true
+        };
+      } catch { return {}; }
+    }
+
+    const preferences = loadPreferences();
+    // One owner for reader selection, playback, and locally saved prototype choices.
+    const state = {
+      difficulty: 'easy', sentenceMode: false, sentenceIndex: 3,
+      selection: { word: 'swallow', text: 'swallow', sentenceIndex: 3 }, inspector: 'word',
+      review: new Set(preferences.review ?? ['connect', 'magnet']), known: new Set(preferences.known ?? []),
+      theme: preferences.theme ?? 'light', fontSize: preferences.fontSize ?? 21,
+      highlights: preferences.highlights ?? true, autoSpeak: preferences.autoSpeak ?? false,
+      reduceTransparency: preferences.reduceTransparency ?? false,
+      voice: preferences.voice ?? 'en-GB', bookmark: preferences.bookmark ?? false, completed: preferences.completed ?? false,
+      desktopMode: false,
+      widget: { mode: preferences.widgetEnabled ? preferences.widgetLayout : 'off', defaultLayout: preferences.widgetLayout, position: preferences.widgetPosition, cardIndex: 0, answerVisible: false },
+      rate: 1, playback: { status: 'idle', index: 0, generation: 0 }, reviewIndex: 0
+    };
+    let toastTimer;
+    let speechTimer;
+    let utterance;
+    let inspectedSentences = new Set();
+    let storageAvailable = true;
+    let selectionAnchor = null;
+
+    const sentences = () => (articles[state.difficulty] || articles.easy).flat();
+    const selectedSentence = () => sentences()[state.selection.sentenceIndex] || sentences()[0];
+    const wordKey = text => {
+      const normalized = text.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+      const key = lemma[normalized] || normalized;
+      return Object.hasOwn(vocabulary, key) ? key : null;
+    };
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ review: [...state.review], known: [...state.known], theme: state.theme, fontSize: state.fontSize, highlights: state.highlights, autoSpeak: state.autoSpeak, reduceTransparency: state.reduceTransparency, voice: state.voice, widgetEnabled: state.widget.mode !== 'off', widgetLayout: state.widget.defaultLayout, widgetPosition: state.widget.position, bookmark: state.bookmark, completed: state.completed }));
+        if (typeof renderDesktopWidget === 'function') renderDesktopWidget();
+      } catch {
+        if (storageAvailable) showToast('浏览器未允许保存，本次选择仅在当前页面有效。');
+        storageAvailable = false;
+      }
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      $('#toast').textContent = message;
+      $('#toast').hidden = false;
+      toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 3200);
+    }
+
+    function renderTokens(text, sentenceIndex) {
+      return text.split(/([A-Za-z]+(?:[’'-][A-Za-z]+)*)/g).map(token => {
+        const key = wordKey(token);
+        if (!key) return escapeHTML(token);
+        const classes = ['token', state.review.has(key) ? 'learning' : '', state.known.has(key) ? 'known' : '', !$('#app').classList.contains('inspector-hidden') && state.inspector === 'word' && state.selection.word === key && state.selection.sentenceIndex === sentenceIndex ? 'selected' : ''].filter(Boolean).join(' ');
+        return `<span class="${classes}" data-word="${key}" data-sentence-index="${sentenceIndex}" tabindex="0" role="button" aria-label="查看 ${escapeHTML(token)} 的词卡">${escapeHTML(token)}</span>`;
+      }).join('');
+    }
+
+    function renderArticle() {
+      document.querySelectorAll('[data-action="difficulty"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === state.difficulty)));
+      $('[data-action="sentence-mode"]').setAttribute('aria-pressed', String(state.sentenceMode));
+      $('#readingModeLabel').textContent = state.sentenceMode && state.difficulty !== 'source' ? '句子模式' : '阅读模式';
+      $('#difficultyLabel').textContent = state.difficulty === 'hard' ? '进阶对照' : state.difficulty === 'source' ? '来源说明' : '骨架期';
+      $('#wordCount').textContent = state.difficulty === 'source' ? '保留出处' : `${sentences().map(item => item.text).join(' ').match(/\b[A-Za-z]+(?:[’-][A-Za-z]+)*\b/g).length} 词`;
+      $('[data-action="bookmark"]').setAttribute('aria-pressed', String(state.bookmark));
+      $('[data-action="bookmark"]').setAttribute('aria-label', state.bookmark ? '取消收藏文章' : '收藏文章');
+      $('[data-action="complete"]').innerHTML = `${state.completed ? '已完成阅读' : '完成阅读'}${icon('check')}`;
+
+      if (state.difficulty === 'source') {
+        $('#articleContent').innerHTML = `<section class="source-panel fade-in"><h2>来源与改写说明</h2><p>这篇沿用已有原型中的新闻素材。“适合我”和“难一点”是预置的改写练习文本，不是原文摘录，也不代表重新核验过报道。</p><p>来源记录<br>Science · <em>Eating battery noodles for in-body power</em><br>原 PRD 记录日期：2026 年 12 月 17 日</p><p>本地样例没有附带原文正文。阅读原文请访问来源，不用生成文本冒充原文。</p><a class="secondary-button" href="https://www.science.org/doi/10.1126/science.aec8672" target="_blank" rel="noopener noreferrer">查看原文来源${icon('external')}</a></section>`;
+        return;
+      }
+      if (state.sentenceMode) {
+        const item = sentences()[state.sentenceIndex];
+        $('#articleContent').innerHTML = `<section class="sentence-stage fade-in"><div class="stage-counter">一句一句读 &nbsp; ${String(state.sentenceIndex + 1).padStart(2, '0')} / ${String(sentences().length).padStart(2, '0')}</div><div class="article" lang="en"><span class="sentence" data-sentence="${state.sentenceIndex}">${renderTokens(item.text, state.sentenceIndex)}</span></div><div class="sentence-actions"><button class="text-button" data-action="translate-current">看翻译</button><button class="text-button" data-action="sentence">拆开看${icon('arrow')}</button><button class="text-button" data-action="speak-current">${icon('speaker')}听这句</button></div><p class="practice-note" id="stageTranslation" hidden>${escapeHTML(item.translation)}</p><div class="sentence-navigation"><button class="secondary-button" data-action="previous-sentence" ${state.sentenceIndex === 0 ? 'disabled' : ''}>${icon('left')}上一句</button><button class="secondary-button" data-action="next-sentence" ${state.sentenceIndex === sentences().length - 1 ? 'disabled' : ''}>下一句${icon('chevron')}</button></div></section>`;
+      } else {
+        let index = 0;
+        $('#articleContent').innerHTML = `<article class="article" lang="en">${articles[state.difficulty].map(paragraph => `<p>${paragraph.map(item => {
+          const sentenceIndex = index++;
+          return `<span class="sentence${!$('#app').classList.contains('inspector-hidden') && state.inspector === 'sentence' && state.selection.sentenceIndex === sentenceIndex ? ' is-active' : ''}" data-sentence="${sentenceIndex}">${renderTokens(item.text, sentenceIndex)}</span>`;
+        }).join(' ')}</p>`).join('')}</article>`;
+      }
+      updatePlaybackHighlight();
+    }
+
+    function renderInspector() {
+      const isWord = state.inspector === 'word';
+      $('#wordTab').setAttribute('aria-selected', String(isWord));
+      $('#sentenceTab').setAttribute('aria-selected', String(!isWord));
+      $('#inspectorContent').setAttribute('aria-labelledby', isWord ? 'wordTab' : 'sentenceTab');
+      if (isWord) {
+        const key = state.selection.word;
+        const word = vocabulary[key];
+        const sentence = selectedSentence();
+        const context = sentence.text.split(/([A-Za-z]+(?:[’'-][A-Za-z]+)*)/g).map(token => wordKey(token) === key ? `<mark>${escapeHTML(token)}</mark>` : escapeHTML(token)).join('');
+        $('#inspectorContent').innerHTML = `<div class="fade-in"><div class="word-heading"><h2 lang="en">${escapeHTML(key)}</h2><button class="icon-button pronounce" data-action="speak-word" aria-label="朗读 ${escapeHTML(key)}">${icon('speaker')}</button></div><p class="phonetic">${escapeHTML(word.phonetic)}<span>英音音标</span></p><div class="definition"><span class="part-of-speech">${escapeHTML(word.pos)}</span>${escapeHTML(word.meaning)}</div><p class="plain-definition">${escapeHTML(word.plain)}</p><section class="inspector-section"><h3>语境</h3><blockquote class="context-quote" lang="en">${context}</blockquote><p class="context-translation">${escapeHTML(sentence.translation)}</p></section><div class="memory-note"><h3>${icon('light')}记忆技巧</h3><p>${escapeHTML(word.memory)}</p><small>记忆联想，不是词源解释</small></div><section class="inspector-section"><h3>${icon('link')}词形与搭配</h3><div class="family-list">${word.family.map(([form, meaning]) => `<div class="family-row"><strong lang="en">${escapeHTML(form)}</strong><span>${escapeHTML(meaning)}</span></div>`).join('')}</div></section><details class="more-meanings"><summary>其他常见用法</summary><p>${escapeHTML(word.extra)}</p></details><button class="text-button" data-action="sentence" style="margin-top:16px">查看整句拆解${icon('arrow')}</button></div>`;
+        const saved = state.review.has(key);
+        const known = state.known.has(key);
+        $('#inspectorFooter').innerHTML = `<button class="primary-button${saved ? ' saved' : ''}" data-action="add-review">${icon(saved ? 'check' : 'plus')}${saved ? '已加入复习' : '加入复习'}</button><button class="known-button" data-action="known">${known ? '已标记认识 · 不再标色' : '我认识这个词'}</button><p class="demo-note">预置词卡 · 本页未连接词典与 AI</p>`;
+      } else {
+        const sentence = selectedSentence();
+        inspectedSentences.add(`${state.difficulty}:${state.selection.sentenceIndex}`);
+        $('#inspectorContent').innerHTML = `<div class="fade-in"><h2 class="sentence-card-title">句子解析</h2><p class="sentence-lead" lang="en">${escapeHTML(sentence.text)}</p><div class="sentence-actions"><button class="text-button" data-action="speak-current">${icon('speaker')}听这句</button><button class="text-button" data-action="shadow">${icon('headphones')}跟读</button></div><section class="inspector-section" style="margin-top:0"><h3>把意思拆开看</h3><div class="skeleton">${sentence.parts.map(([plain, term, text]) => `<div class="skeleton-row"><div class="skeleton-label">${escapeHTML(plain)}<small>${escapeHTML(term)}</small></div><div class="skeleton-value" lang="en">${escapeHTML(text)}</div></div>`).join('')}</div></section><section class="inspector-section"><h3>${icon('light')}用法说明</h3><p class="sentence-explanation">${escapeHTML(sentence.note)}</p><span class="grammar-chip">${escapeHTML(sentence.grammar)}</span></section><details class="more-meanings" style="margin-top:22px"><summary>我想看看中文意思</summary><p>${escapeHTML(sentence.translation)}</p></details></div>`;
+        $('#inspectorFooter').innerHTML = `<button class="primary-button" data-action="sentence-mode">${icon('lines')}${state.sentenceMode ? '回到整篇阅读' : '进入句子模式'}</button><p class="demo-note">本句为人工预置讲解，不是实时 AI 解析</p>`;
+      }
+      $('#reviewCount').textContent = state.review.size;
+    }
+
+    function updateWordDecorations() {
+      document.querySelectorAll('.token').forEach(element => {
+        element.classList.toggle('learning', state.review.has(element.dataset.word));
+        element.classList.toggle('known', state.known.has(element.dataset.word));
+        element.classList.toggle('selected', !$('#app').classList.contains('inspector-hidden') && state.inspector === 'word' && state.selection.word === element.dataset.word && state.selection.sentenceIndex === Number(element.dataset.sentenceIndex));
+      });
+      document.querySelectorAll('.sentence').forEach(element => element.classList.toggle('is-active', !$('#app').classList.contains('inspector-hidden') && state.inspector === 'sentence' && state.selection.sentenceIndex === Number(element.dataset.sentence)));
+    }
+
+    function revealInspector() {
+      $('#app').classList.remove('inspector-hidden', 'sidebar-open');
+      if (window.innerWidth <= 1030) $('#app').classList.add('inspector-open');
+    }
+
+    function showSentence() {
+      state.inspector = 'sentence';
+      state.sentenceIndex = state.selection.sentenceIndex;
+      hideSelectionToolbar();
+      revealInspector();
+      renderInspector();
+      updateWordDecorations();
+    }
+
+    function selectWord(element) {
+      const key = element.dataset.word;
+      const sentenceIndex = Number(element.dataset.sentenceIndex);
+      state.selection = { word: key, text: element.textContent, sentenceIndex };
+      state.sentenceIndex = sentenceIndex;
+      state.inspector = 'word';
+      revealInspector();
+      renderInspector();
+      updateWordDecorations();
+      showSelectionToolbar(element.getBoundingClientRect());
+      if (state.autoSpeak) speak(key);
+    }
+
+    function showSelectionToolbar(rect) {
+      const toolbar = $('#selectionToolbar');
+      const knownWord = wordKey(state.selection.text);
+      toolbar.innerHTML = `${knownWord ? '<button data-action="selection-word">查词</button>' : ''}<button data-action="sentence">看整句</button><span class="separator"></span><button data-action="speak-selection">听</button><button data-action="copy-selection">复制</button>`;
+      toolbar.hidden = false;
+      toolbar.style.left = `${Math.max(12, Math.min(window.innerWidth - toolbar.offsetWidth - 12, rect.left + rect.width / 2 - toolbar.offsetWidth / 2))}px`;
+      toolbar.style.top = `${Math.max(8, rect.top - toolbar.offsetHeight - 10)}px`;
+      selectionAnchor = rect;
+    }
+
+    function hideSelectionToolbar() { $('#selectionToolbar').hidden = true; selectionAnchor = null; }
+
+    function applyAppearance() {
+      document.documentElement.dataset.theme = state.theme;
+      document.documentElement.style.setProperty('--reading-size', `${state.fontSize}px`);
+      $('#app').classList.toggle('no-highlights', !state.highlights);
+      $('#fontSizeLabel').textContent = `${state.fontSize} px`;
+      $('#highlightToggle').checked = state.highlights;
+      $('#autoSpeakToggle').checked = state.autoSpeak;
+      document.documentElement.classList.toggle('reduce-transparency', state.reduceTransparency);
+      $('#transparencyToggle').checked = state.reduceTransparency;
+      $('#voiceSelect').value = state.voice;
+      $('#voiceLabel').textContent = `${state.voice === 'en-GB' ? '英音' : '美音'}朗读`;
+      document.querySelectorAll('[data-action="theme"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === state.theme)));
+      $('[data-action="font"][data-step="-1"]').disabled = state.fontSize <= 17;
+      $('[data-action="font"][data-step="1"]').disabled = state.fontSize >= 27;
+    }
+
+    function applyWidgetPosition(left, top) {
+      const widget = $('#desktopWidget');
+      const rect = widget.getBoundingClientRect();
+      const x = Math.max(8, Math.min(window.innerWidth - rect.width - 8, left));
+      const y = Math.max(40, Math.min(window.innerHeight - rect.height - 8, top));
+      state.widget.position = { left: x, top: y };
+      widget.style.left = `${x}px`;
+      widget.style.top = `${y}px`;
+      widget.style.right = 'auto';
+      widget.style.bottom = 'auto';
+    }
+
+    function renderDesktopWidget() {
+      const widget = $('#desktopWidget');
+      const enabled = state.widget.mode !== 'off';
+      widget.hidden = !(enabled && state.desktopMode);
+      widget.dataset.layout = enabled ? state.widget.mode : 'off';
+      $('#app').hidden = state.desktopMode;
+      $('#desktopPreview').hidden = !state.desktopMode;
+      document.documentElement.classList.toggle('desktop-mode', state.desktopMode);
+      $('#desktopPreviewNote').hidden = enabled;
+      $('#desktopCaptionTitle').textContent = enabled ? 'Readle 在桌面待命' : '主窗口已关闭';
+      $('#desktopCaptionDetail').textContent = enabled ? '今日进度和轻量知识卡仍在桌面显示。' : '浮动窗未启用。打开 Dock 中的 Readle，再到设置启用桌面浮动窗。';
+      $('#widgetEnabledToggle').checked = enabled;
+      $('#widgetLayoutSelect').value = state.widget.defaultLayout;
+      $('#widgetReviewCount').textContent = state.review.size;
+      document.querySelectorAll('[data-action="widget-layout"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.layout === state.widget.mode)));
+      $('#widgetProgressView').hidden = state.widget.mode !== 'progress';
+      $('#widgetTasksView').hidden = state.widget.mode !== 'tasks';
+      $('#widgetKnowledgeView').hidden = state.widget.mode !== 'knowledge';
+      const card = widgetCards[state.widget.cardIndex];
+      $('#widgetCardEyebrow').textContent = card.eyebrow;
+      $('#widgetCardTitle').textContent = card.title;
+      $('#widgetCardPrompt').textContent = card.prompt;
+      $('#widgetCardAnswer').textContent = card.answer;
+      $('#widgetCardAnswer').hidden = !state.widget.answerVisible;
+      $('#widgetRevealButton').textContent = state.widget.answerVisible ? '已显示答案' : '想好了，看答案';
+      $('#desktopClock').textContent = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date());
+      if (!enabled || !state.desktopMode) return;
+      if (state.widget.position) applyWidgetPosition(state.widget.position.left, state.widget.position.top);
+      else { widget.style.left = ''; widget.style.top = ''; widget.style.right = ''; widget.style.bottom = ''; }
+    }
+
+    function stopPlayback() {
+      clearTimeout(speechTimer);
+      state.playback.generation += 1;
+      state.playback.status = 'idle';
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      utterance = null;
+      updatePlaybackUI();
+    }
+
+    function updatePlaybackUI() {
+      const playing = state.playback.status === 'playing';
+      const paused = state.playback.status === 'paused';
+      $('#playButton').innerHTML = icon(playing ? 'pause' : 'play', playing ? '' : 'play-symbol');
+      $('#playButton').setAttribute('aria-label', playing ? '暂停朗读' : paused ? '继续朗读' : '播放文章');
+      $('#playButton').setAttribute('aria-pressed', String(playing));
+      $('#audioBars').classList.toggle('playing', playing);
+      $('#playbackPosition').textContent = state.playback.status === 'starting' ? '正在启动系统语音…' : playing || paused ? `${paused ? '已暂停 · ' : ''}第 ${state.playback.index + 1} / ${sentences().length} 句` : '系统语音 · 逐句播放';
+      updatePlaybackHighlight();
+    }
+
+    function updatePlaybackHighlight() {
+      document.querySelectorAll('.sentence').forEach(element => element.classList.toggle('is-playing', state.playback.status === 'playing' && Number(element.dataset.sentence) === state.playback.index));
+    }
+
+    function speak(text, { article = false } = {}) {
+      stopPlayback();
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        showToast('当前浏览器不支持系统朗读，请使用 Safari 或 Chrome 打开。');
+        return;
+      }
+      const generation = state.playback.generation;
+      const queue = article ? sentences().slice(state.sentenceMode ? state.sentenceIndex : 0).map(item => item.text) : [text];
+      const firstIndex = article ? (state.sentenceMode ? state.sentenceIndex : 0) : 0;
+      let queueIndex = 0;
+      function next() {
+        if (generation !== state.playback.generation) return;
+        if (queueIndex >= queue.length) { state.playback.status = 'idle'; updatePlaybackUI(); return; }
+        utterance = new SpeechSynthesisUtterance(queue[queueIndex]);
+        utterance.lang = state.voice;
+        utterance.rate = state.rate * .9;
+        const voices = speechSynthesis.getVoices();
+        const exactVoice = voices.find(voice => voice.lang.replace('_', '-') === state.voice);
+        if (exactVoice) utterance.voice = exactVoice;
+        if (article) { state.playback.status = 'starting'; state.playback.index = firstIndex + queueIndex; updatePlaybackUI(); }
+        speechTimer = setTimeout(() => {
+          if (generation === state.playback.generation) { stopPlayback(); showToast('系统语音没有响应。请检查浏览器朗读支持或系统音色。'); }
+        }, 7000);
+        utterance.onstart = () => {
+          clearTimeout(speechTimer);
+          if (generation !== state.playback.generation) return;
+          if (article) { state.playback.status = 'playing'; updatePlaybackUI(); }
+        };
+        utterance.onend = () => { clearTimeout(speechTimer); if (generation === state.playback.generation) { queueIndex += 1; next(); } };
+        utterance.onerror = event => {
+          clearTimeout(speechTimer);
+          if (generation !== state.playback.generation) return;
+          state.playback.status = 'idle'; updatePlaybackUI();
+          if (!['interrupted', 'canceled'].includes(event.error)) showToast('系统语音暂不可用，请检查浏览器或系统音色。');
+        };
+        speechSynthesis.speak(utterance);
+      }
+      next();
+    }
+
+    function togglePlayback() {
+      if (state.difficulty === 'source') { showToast('回到“适合我”或“难一点”后，可以朗读练习文本。'); return; }
+      if (state.playback.status === 'playing') { speechSynthesis.pause(); state.playback.status = 'paused'; updatePlaybackUI(); }
+      else if (state.playback.status === 'paused') { speechSynthesis.resume(); state.playback.status = 'playing'; updatePlaybackUI(); }
+      else if (state.playback.status === 'starting') stopPlayback();
+      else speak('', { article: true });
+    }
+
+    function showDesktop() {
+      stopPlayback();
+      hideSelectionToolbar();
+      if ($('#modal').open) $('#modal').close();
+      if ($('#settingsDialog').open) $('#settingsDialog').close();
+      state.desktopMode = true;
+      renderDesktopWidget();
+    }
+
+    function moveWidgetCard(step) {
+      state.widget.cardIndex = (state.widget.cardIndex + step + widgetCards.length) % widgetCards.length;
+      state.widget.answerVisible = false;
+      renderDesktopWidget();
+    }
+
+    function openModal(title, subtitle, body) {
+      hideSelectionToolbar();
+      $('#settingsDialog').close();
+      $('#app').classList.remove('sidebar-open', 'inspector-open');
+      $('#modalTitle').textContent = title;
+      $('#modalSubtitle').textContent = subtitle;
+      $('#modalBody').innerHTML = body;
+      if (!$('#modal').open) $('#modal').showModal();
+    }
+
+    function openReview() {
+      const keys = [...state.review];
+      state.reviewIndex = keys.length ? state.reviewIndex % keys.length : 0;
+      const key = keys[state.reviewIndex];
+      if (!key) {
+        openModal('词汇复习', '从文章里认识，回到语境里记住。', `<div class="empty-state">${icon('leaf')}<p>目前没有待复习的词。<br>读到想记住的单词时，点“加入复习”。</p><button class="primary-button" data-action="close-modal">继续阅读</button></div>`);
+        return;
+      }
+      const word = vocabulary[key];
+      const example = articles.easy.flat().find(item => item.text.split(/\W+/).some(token => wordKey(token) === key));
+      openModal('单词复习', `本地示例词卡 ${state.reviewIndex + 1} / ${keys.length} · 先想意思，再看答案`, `<h3 class="review-word" lang="en">${escapeHTML(key)}</h3><p class="review-context" lang="en">${escapeHTML(example.text)}</p><div id="reviewAnswer" class="review-answer" hidden>${escapeHTML(word.meaning)}<br><small>${escapeHTML(word.plain)}</small></div><div class="review-actions" id="reviewActions"><button class="primary-button" data-action="reveal-answer">想好了，看答案</button><button class="secondary-button" data-action="speak-review" data-value="${key}" aria-label="朗读复习单词">${icon('speaker')}</button></div><p class="dialog-footnote">此处演示先想后看的交互。不是 FSRS 调度或学习效果测评。</p>`);
+    }
+
+    function openGrammar() {
+      openModal('语法地图', '从读过的句子出发，不用先记住一堆术语。', `<div class="grammar-grid">${lessons.map((lesson, index) => `<button class="grammar-node" data-action="lesson" data-index="${index}"><strong>${escapeHTML(lesson.title)}</strong><small>${escapeHTML(lesson.status)}</small></button>`).join('')}</div><section class="grammar-lesson" id="grammarLesson"><h3>${lessons[0].title}</h3><p>${lessons[0].text}</p><blockquote lang="en">${lessons[0].example}</blockquote></section><p class="dialog-footnote">这里展示语法地图的局部交互，节点状态为示例数据。</p>`);
+    }
+
+    function openPractice(type) {
+      const item = selectedSentence();
+      if (type === 'shadow') {
+        openModal('跟读练习', '不用急着读快，先把每一个词说清楚。', `<p class="practice-sentence" lang="en">${escapeHTML(item.text)}</p><p class="practice-note">先听原句，再跟着读。读完可以再次播放，对照自己的停顿和节奏。</p><div class="review-actions"><button class="primary-button" data-action="speak-current">${icon('speaker')}听这句</button><button class="secondary-button" data-action="close-modal">回去继续读</button></div><p class="dialog-footnote">原型支持系统朗读，不录音，也不生成模拟发音评分。</p>`);
+      } else {
+        openModal('听写练习', '听一听，把句子里缺少的词补上。', `<button class="secondary-button" data-action="speak-dictation">${icon('speaker')}播放句子</button><form id="dictationForm"><p class="practice-sentence" lang="en">A patient can <input class="dictation-input" id="dictationInput" name="answer" aria-label="填写听到的单词" autocomplete="off" autocapitalize="off" spellcheck="false" required> it like food.</p><button class="primary-button" type="submit">检查答案${icon('arrow')}</button><p class="answer-feedback" id="dictationFeedback" role="status" aria-live="polite"></p></form><p class="dialog-footnote">听写使用预置例句，不调用 AI。</p>`);
+      }
+    }
+
+    function changeDifficulty(value) {
+      stopPlayback();
+      hideSelectionToolbar();
+      state.difficulty = value;
+      state.sentenceIndex = 0;
+      state.selection = { word: 'battery', text: 'battery', sentenceIndex: 0 };
+      renderArticle();
+      renderInspector();
+      $('#readerScroll').scrollTop = 0;
+    }
+
+    const actions = {
+      today() {
+        $('#app').classList.remove('sidebar-open');
+        $('#readerScroll').scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      sidebar() {
+        if (window.innerWidth <= 650) { $('#app').classList.toggle('sidebar-open'); $('#app').classList.remove('inspector-open'); }
+        else $('#app').classList.toggle('sidebar-hidden');
+        hideSelectionToolbar();
+      },
+      inspector() {
+        if (window.innerWidth <= 1030) { $('#app').classList.toggle('inspector-open'); $('#app').classList.remove('sidebar-open'); }
+        else $('#app').classList.toggle('inspector-hidden');
+        hideSelectionToolbar();
+      },
+      'close-panels'() { $('#app').classList.remove('sidebar-open', 'inspector-open'); },
+      'close-inspector'() { $('#app').classList.remove('inspector-open'); $('#app').classList.add('inspector-hidden'); hideSelectionToolbar(); updateWordDecorations(); },
+      appearance() {
+        hideSelectionToolbar();
+        $('#app').classList.remove('sidebar-open', 'inspector-open');
+        $('[data-action="appearance"]').setAttribute('aria-expanded', 'true');
+        $('#settingsDialog').showModal();
+      },
+      'close-settings'() { $('#settingsDialog').close(); },
+      font(button) { state.fontSize = Math.max(17, Math.min(27, state.fontSize + Number(button.dataset.step))); applyAppearance(); savePreferences(); },
+      theme(button) { state.theme = button.dataset.themeChoice; applyAppearance(); savePreferences(); },
+      difficulty(button) { changeDifficulty(button.dataset.value); },
+      bookmark() { state.bookmark = !state.bookmark; savePreferences(); renderArticle(); hideSelectionToolbar(); showToast(state.bookmark ? '已收藏这篇文章，保存在当前浏览器。' : '已取消收藏。'); },
+      'word-tab'() { state.inspector = 'word'; renderInspector(); updateWordDecorations(); },
+      'selection-word'() { const key = wordKey(state.selection.text); if (key) { state.selection.word = key; state.inspector = 'word'; renderInspector(); updateWordDecorations(); revealInspector(); hideSelectionToolbar(); } },
+      sentence: showSentence,
+      'sentence-mode'() {
+        if (state.difficulty === 'source') state.difficulty = 'easy';
+        stopPlayback(); hideSelectionToolbar();
+        state.sentenceMode = !state.sentenceMode;
+        state.sentenceIndex = Math.min(state.selection.sentenceIndex, sentences().length - 1);
+        renderArticle();
+        if (state.sentenceMode) showSentence();
+        $('#readerScroll').scrollTop = 0;
+      },
+      'previous-sentence'() { actions.moveSentence(-1); },
+      'next-sentence'() { actions.moveSentence(1); },
+      moveSentence(step) {
+        stopPlayback(); hideSelectionToolbar();
+        state.sentenceIndex = Math.max(0, Math.min(sentences().length - 1, state.sentenceIndex + step));
+        state.selection.sentenceIndex = state.sentenceIndex;
+        state.inspector = 'sentence';
+        renderArticle(); renderInspector();
+      },
+      'translate-current'() { $('#stageTranslation').hidden = !$('#stageTranslation').hidden; },
+      'speak-word'() { speak(state.selection.word); },
+      'speak-current'() { speak(selectedSentence().text); },
+      'speak-selection'() { speak(state.selection.text); hideSelectionToolbar(); },
+      'speak-review'(button) { speak(button.dataset.value); },
+      'speak-dictation'() { speak('A patient can swallow it like food.'); },
+      async 'copy-selection'() {
+        try { await navigator.clipboard.writeText(state.selection.text); showToast('已复制选中的文字。'); }
+        catch { showToast('浏览器不允许复制。可以使用系统复制快捷键。'); }
+        hideSelectionToolbar();
+      },
+      'add-review'() {
+        const key = state.selection.word;
+        if (state.review.has(key)) { showToast('这个词已经在复习列表里了。'); return; }
+        state.review.add(key); state.known.delete(key); savePreferences(); renderInspector(); updateWordDecorations(); showToast('已加入本地示例复习列表，下次再见。');
+      },
+      known() { const key = state.selection.word; state.known.add(key); state.review.delete(key); savePreferences(); renderInspector(); updateWordDecorations(); showToast('已标记为认识，正文不再提示这个词。'); },
+      play: togglePlayback,
+      rate() {
+        const rates = [.75, 1, 1.25]; state.rate = rates[(rates.indexOf(state.rate) + 1) % rates.length];
+        const wasActive = state.playback.status !== 'idle'; stopPlayback();
+        $('#rateButton').textContent = `${state.rate.toFixed(state.rate === 1 ? 1 : 2)}×`;
+        $('#rateButton').setAttribute('aria-label', `语速 ${state.rate} 倍，点击切换`);
+        if (wasActive) showToast('语速已调整，点击播放重新开始。');
+      },
+      library() {
+        openModal('我的文章', state.bookmark ? '1 篇示例文章 · 已收藏' : '1 篇示例文章 · 继续上次的阅读', `<button class="library-book" data-action="open-article"><span class="book-cover">${icon('leaf')}</span><span><h3 lang="en">A battery<br>you can eat.</h3><p>科学与生活 · 骨架期 · ${state.completed ? '已读完' : '阅读中'}</p></span>${icon('chevron')}</button><p class="dialog-footnote">当前 HTML 仅包含这篇文章。RSS 接入与内容导入不在这次视觉原型中。</p>`);
+      },
+      'open-article'() { $('#modal').close(); actions.today(); },
+      review: openReview,
+      'reveal-answer'() { $('#reviewAnswer').hidden = false; $('#reviewActions').innerHTML = '<button class="secondary-button" data-action="review-again">还不熟，留着再看</button><button class="primary-button" data-action="review-known">我记住了</button>'; },
+      'review-again'() { state.reviewIndex += 1; openReview(); },
+      'review-known'() { const key = [...state.review][state.reviewIndex]; state.review.delete(key); state.known.add(key); savePreferences(); renderInspector(); updateWordDecorations(); openReview(); },
+      grammar: openGrammar,
+      lesson(button) { const lesson = lessons[Number(button.dataset.index)]; $('#grammarLesson').innerHTML = `<h3>${escapeHTML(lesson.title)}</h3><p>${escapeHTML(lesson.text)}</p><blockquote lang="en">${escapeHTML(lesson.example)}</blockquote>`; },
+      shadow() { openPractice('shadow'); },
+      dictation() { openPractice('dictation'); },
+      complete() {
+        state.completed = true; savePreferences(); renderArticle();
+        openModal('阅读完成', '已保存本篇阅读状态。下面是当前原型中的学习记录。', `<div class="recap"><div><strong>1</strong><span>篇文章读完</span></div><div><strong>${state.review.size}</strong><span>个词在复习列表</span></div><div><strong>${inspectedSentences.size}</strong><span>句讲解已查看</span></div></div><button class="primary-button" style="width:100%" data-action="close-modal">完成${icon('check')}</button><p class="dialog-footnote">词卡选择与阅读完成状态保存在此浏览器，不连接账号或服务器。</p>`);
+      },
+      'close-modal'() { $('#modal').close(); },
+      'close-main-window'() { showDesktop(); },
+      'desktop-preview'() { showDesktop(); },
+      'open-main-window'() { state.desktopMode = false; renderDesktopWidget(); },
+      'close-widget'() { state.widget.mode = 'off'; state.widget.answerVisible = false; savePreferences(); },
+      'widget-read'() { actions['open-main-window'](); actions.today(); $('#readerScroll').focus(); },
+      'widget-review'() { actions['open-main-window'](); openReview(); },
+      'widget-reveal'() { state.widget.answerVisible = !state.widget.answerVisible; renderDesktopWidget(); },
+      'widget-previous'() { moveWidgetCard(-1); },
+      'widget-next'() { moveWidgetCard(1); },
+      'widget-layout'(button) { state.widget.defaultLayout = button.dataset.layout; state.widget.mode = button.dataset.layout; state.widget.answerVisible = false; savePreferences(); }
+    };
+
+    document.addEventListener('click', event => {
+      const token = event.target.closest('.token');
+      if (token) {
+        if (window.getSelection().toString().trim()) return;
+        selectWord(token);
+        return;
+      }
+      const button = event.target.closest('[data-action]');
+      if (button && !button.disabled) {
+        const action = actions[button.dataset.action];
+        if (action) action(button);
+      }
+      if (!event.target.closest('#selectionToolbar, .token')) hideSelectionToolbar();
+    });
+
+    $('#selectionToolbar').addEventListener('pointerdown', event => event.preventDefault());
+    document.addEventListener('pointerup', event => {
+      if (event.target.closest('#selectionToolbar')) return;
+      const selection = window.getSelection();
+      if (selection.isCollapsed || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      if (!$('#articleContent').contains(range.startContainer) || !$('#articleContent').contains(range.endContainer)) return;
+      const text = selection.toString().trim();
+      if (!text) return;
+      const parent = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+      const sentenceIndex = Number(parent.closest('[data-sentence]')?.dataset.sentence ?? 0);
+      state.selection = { word: wordKey(text) || state.selection.word, text, sentenceIndex };
+      showSelectionToolbar(range.getBoundingClientRect());
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.target.closest('.token') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectWord(event.target.closest('.token')); return; }
+      if (event.key === 'Escape') {
+        hideSelectionToolbar();
+        $('#app').classList.remove('sidebar-open', 'inspector-open');
+        return;
+      }
+      if (state.desktopMode || event.target.closest('input, textarea, select, button, a, summary') || event.metaKey || event.ctrlKey || event.altKey || $('#modal').open || $('#settingsDialog').open) return;
+      if (event.key === ' ' && state.difficulty !== 'source') { event.preventDefault(); togglePlayback(); }
+      if (state.sentenceMode && event.key === 'ArrowRight') actions.moveSentence(1);
+      if (state.sentenceMode && event.key === 'ArrowLeft') actions.moveSentence(-1);
+    });
+
+    document.addEventListener('submit', event => {
+      if (event.target.id !== 'dictationForm') return;
+      event.preventDefault();
+      const answer = $('#dictationInput').value.trim().toLowerCase();
+      if (!answer) return;
+      $('#dictationFeedback').textContent = answer === 'swallow' ? '对了，swallow。这里是“吞下”的意思。' : '这次是 swallow，意思是“吞下”。再听一遍也没关系。';
+    });
+    $('#highlightToggle').addEventListener('change', event => { state.highlights = event.target.checked; applyAppearance(); savePreferences(); });
+    $('#autoSpeakToggle').addEventListener('change', event => { state.autoSpeak = event.target.checked; savePreferences(); });
+    $('#transparencyToggle').addEventListener('change', event => { state.reduceTransparency = event.target.checked; applyAppearance(); savePreferences(); });
+    $('#settingsDialog').addEventListener('close', () => $('[data-action="appearance"]').setAttribute('aria-expanded', 'false'));
+    $('#voiceSelect').addEventListener('change', event => { stopPlayback(); state.voice = event.target.value; applyAppearance(); savePreferences(); });
+    $('#readerScroll').addEventListener('scroll', hideSelectionToolbar, { passive: true });
+    $('#modal').addEventListener('click', event => {
+      if (event.target !== $('#modal')) return;
+      const bounds = $('#modal').getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) $('#modal').close();
+    });
+    window.addEventListener('resize', () => {
+      hideSelectionToolbar();
+      if (window.innerWidth > 1030) $('#app').classList.remove('inspector-open');
+      if (window.innerWidth > 650) $('#app').classList.remove('sidebar-open');
+      renderDesktopWidget();
+    });
+    window.addEventListener('pagehide', stopPlayback);
+    $('#widgetEnabledToggle').addEventListener('change', event => {
+      state.widget.mode = event.target.checked ? state.widget.defaultLayout : 'off';
+      state.widget.answerVisible = false;
+      renderDesktopWidget();
+      savePreferences();
+    });
+    $('#widgetLayoutSelect').addEventListener('change', event => {
+      state.widget.defaultLayout = event.target.value;
+      if (state.widget.mode !== 'off') state.widget.mode = event.target.value;
+      state.widget.answerVisible = false;
+      renderDesktopWidget();
+      savePreferences();
+    });
+    const widgetDragHandle = $('[data-widget-drag]');
+    let widgetDrag = null;
+    widgetDragHandle.addEventListener('pointerdown', event => {
+      const rect = $('#desktopWidget').getBoundingClientRect();
+      widgetDrag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+      widgetDragHandle.setPointerCapture(event.pointerId);
+    });
+    widgetDragHandle.addEventListener('pointermove', event => {
+      if (widgetDrag) applyWidgetPosition(widgetDrag.left + event.clientX - widgetDrag.x, widgetDrag.top + event.clientY - widgetDrag.y);
+    });
+    const endWidgetDrag = () => { if (!widgetDrag) return; widgetDrag = null; savePreferences(); };
+    widgetDragHandle.addEventListener('pointerup', endWidgetDrag);
+    widgetDragHandle.addEventListener('pointercancel', endWidgetDrag);
+
+    applyAppearance();
+    renderArticle();
+    renderInspector();
+    renderDesktopWidget();
+  </script>
+</body>
+</html>
