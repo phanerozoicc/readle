@@ -47,7 +47,7 @@ public enum WidgetLayout: String, Codable, Sendable, CaseIterable, Identifiable,
     }
 }
 
-/// The single stored settings row. Defaults follow PRD §14.1 and the prototype.
+/// The single stored settings row. Defaults follow PRD §14.1 with the requested reading aids enabled.
 public struct AppSettings: Codable, Sendable, Equatable, Hashable {
     public var dailyMinutes: DailyMinutesOption
     public var newWordsPerDay: Int
@@ -59,6 +59,12 @@ public struct AppSettings: Codable, Sendable, Equatable, Hashable {
     public var autoSpeakOnTap: Bool
     /// Show sentence translations unfolded instead of folded.
     public var showTranslation: Bool
+    /// Resume the next learning-path article when the app starts.
+    public var dailyArticleEnabled: Bool
+    /// Generate a memory aid when a word card has none.
+    public var autoGenerateMnemonics: Bool
+    /// Rewrite a news article after the learner opens it. Other sources still ask first.
+    public var autoRewriteNews: Bool
     public var widgetEnabled: Bool
     public var widgetLayout: WidgetLayout
 
@@ -70,7 +76,10 @@ public struct AppSettings: Codable, Sendable, Equatable, Hashable {
         voiceLocale: VoiceLocale = .british,
         speechSpeed: SpeechSpeed = .normal,
         autoSpeakOnTap: Bool = true,
-        showTranslation: Bool = false,
+        showTranslation: Bool = true,
+        dailyArticleEnabled: Bool = true,
+        autoGenerateMnemonics: Bool = true,
+        autoRewriteNews: Bool = true,
         widgetEnabled: Bool = false,
         widgetLayout: WidgetLayout = .progress
     ) {
@@ -82,6 +91,9 @@ public struct AppSettings: Codable, Sendable, Equatable, Hashable {
         self.speechSpeed = speechSpeed
         self.autoSpeakOnTap = autoSpeakOnTap
         self.showTranslation = showTranslation
+        self.dailyArticleEnabled = dailyArticleEnabled
+        self.autoGenerateMnemonics = autoGenerateMnemonics
+        self.autoRewriteNews = autoRewriteNews
         self.widgetEnabled = widgetEnabled
         self.widgetLayout = widgetLayout
     }

@@ -16,7 +16,7 @@ struct FeedSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardSection("订阅") {
+            SettingsGroup("订阅源") {
                 if model.feeds.isEmpty {
                     Text("还没有订阅。把新闻源的 RSS 地址粘贴到下面。")
                         .foregroundStyle(ReadleTheme.secondary)
@@ -28,7 +28,12 @@ struct FeedSettings: View {
                 refreshRow
             }
 
-            CardSection("收件箱") {
+            SettingsGroup("文章处理") {
+                ToggleRow("自动改写新闻", detail: "打开新闻时改写到当前水平。学习路径和导入的文章仍需手动确认。", isOn: model.setting(\.autoRewriteNews))
+            }
+            .padding(.top, ReadleSpacing.xl)
+
+            SettingsGroup("新闻收件箱") {
                 Text("只保存标题和链接。点开一条，才会抓取这篇文章的正文并加入资料库。")
                     .foregroundStyle(ReadleTheme.secondary)
                 if model.newsInbox.isEmpty {
@@ -70,6 +75,8 @@ struct FeedSettings: View {
             HStack(spacing: ReadleSpacing.s) {
                 Toggle("启用订阅 \(feed.title)", isOn: isEnabled(feed))
                     .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 IconButton("trash", label: "移除订阅 \(feed.title)") {
                     Task { await model.removeFeed(feed) }
                 }

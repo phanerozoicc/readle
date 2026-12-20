@@ -52,7 +52,7 @@ public final class ReadleStore: Sendable {
         return support.appendingPathComponent("Readle", isDirectory: true).appendingPathComponent("readle.db").path
     }
 
-    public static let schemaVersion = "001_initial"
+    public static let schemaVersion = "002_learning_preferences"
 
     /// Open for ad-hoc queries and observations.
     public let database: DatabaseQueue
@@ -105,7 +105,7 @@ public final class ReadleStore: Sendable {
 
     static func makeMigrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
-        migrator.registerMigration(schemaVersion) { db in
+        migrator.registerMigration("001_initial") { db in
             try db.create(table: "articles") { t in
                 t.autoIncrementedPrimaryKey("id")
                 t.column("title", .text).notNull()
@@ -227,6 +227,13 @@ public final class ReadleStore: Sendable {
                 t.column("showTranslation", .boolean).notNull()
                 t.column("widgetEnabled", .boolean).notNull()
                 t.column("widgetLayout", .text).notNull()
+            }
+        }
+        migrator.registerMigration("002_learning_preferences") { db in
+            try db.alter(table: "settings") { t in
+                t.add(column: "dailyArticleEnabled", .boolean).notNull().defaults(to: true)
+                t.add(column: "autoGenerateMnemonics", .boolean).notNull().defaults(to: true)
+                t.add(column: "autoRewriteNews", .boolean).notNull().defaults(to: true)
             }
         }
         return migrator

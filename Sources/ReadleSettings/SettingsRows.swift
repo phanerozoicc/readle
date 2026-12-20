@@ -47,7 +47,47 @@ struct SettingRow<Label: View, Control: View>: View {
             label.frame(maxWidth: .infinity, alignment: .leading)
             control
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
+        .frame(minHeight: 36)
+    }
+}
+
+/// A single surfaced group. Settings use one level of cards, not cards within cards.
+struct SettingsGroup<Content: View>: View {
+    private let title: String
+    private let systemImage: String?
+    private let content: Content
+
+    init(_ title: String, systemImage: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.systemImage = systemImage
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.caption.weight(.medium))
+                }
+                Text(title)
+            }
+            .font(.headline)
+            .foregroundStyle(ReadleTheme.ink)
+
+            VStack(alignment: .leading, spacing: ReadleSpacing.m) {
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .background(ReadleTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(ReadleTheme.separator.opacity(0.7), lineWidth: 0.5)
+            }
+        }
     }
 }
 
@@ -65,9 +105,9 @@ struct SettingLabel: View {
             Text(title).foregroundStyle(ReadleTheme.ink)
             if let detail {
                 Text(detail)
-                    .font(.callout)
-                    .foregroundStyle(ReadleTheme.muted)
-                    .lineSpacing(3)
+                    .font(.caption)
+                    .foregroundStyle(ReadleTheme.secondary)
+                    .lineSpacing(2)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -92,6 +132,8 @@ struct ToggleRow: View {
         } control: {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
                 .accessibilityHint(detail ?? "")
         }
     }

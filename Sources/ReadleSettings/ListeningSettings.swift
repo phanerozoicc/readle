@@ -11,8 +11,8 @@ struct ListeningSettings: View {
     }
 
     var body: some View {
-        CardSection("朗读") {
-            SettingRow("朗读口音", detail: "用系统里已安装的语音。") {
+        SettingsGroup("系统朗读") {
+            SettingRow("朗读口音", detail: "使用这台 Mac 已安装的英语语音。") {
                 PillSegmentedControl(VoiceLocale.allCases, selection: model.setting(\.voiceLocale)) { $0.name }
             }
             SettingRow("语速", detail: "所有朗读都按这个速度播放。") {

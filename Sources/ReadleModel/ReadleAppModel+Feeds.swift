@@ -96,6 +96,11 @@ extension ReadleAppModel {
             await reloadLibrary()
             await reloadFeeds()
             await open(article)
+            if settings.autoRewriteNews, model != nil, article.rewrite == nil,
+               let original = preparedVariants[.original], original.difficulty.band != .readable {
+                requestRewrite()
+                await confirmRewrite()
+            }
         } catch {
             fail(error)
         }

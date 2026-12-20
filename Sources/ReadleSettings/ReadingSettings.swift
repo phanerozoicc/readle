@@ -11,15 +11,14 @@ struct ReadingSettings: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CardSection("每天") {
-                SettingRow("学习时长", detail: "完成八成就算达标。") {
+        VStack(alignment: .leading, spacing: ReadleSpacing.xl) {
+            SettingsGroup("学习计划") {
+                SettingRow("每日目标", detail: "完成目标的八成就算达标。") {
                     PillSegmentedControl(DailyMinutesOption.allCases, selection: model.setting(\.dailyMinutes)) { "\($0.rawValue) 分钟" }
                 }
-                activitySplit
-            }
-
-            CardSection("数量") {
+                SettingRow("时间分配", detail: "复习、阅读、听读和句子拆解。") {
+                    activitySplit
+                }
                 SettingRow("每天新词上限", detail: "一天最多加入复习的新词。") {
                     ValueStepper(
                         value: model.setting(\.newWordsPerDay),
@@ -32,7 +31,7 @@ struct ReadingSettings: View {
                         increaseLabel: "增加每天新词上限"
                     )
                 }
-                SettingRow("每天复习上限", detail: "到期词太多时，做完这些就顺延到明天，不欠债。") {
+                SettingRow("每天复习上限", detail: "超出的到期词顺延，不累积额外任务。") {
                     ValueStepper(
                         value: model.setting(\.reviewsPerDay),
                         range: 10...200,
@@ -45,14 +44,14 @@ struct ReadingSettings: View {
                         increaseLabel: "增加每天复习上限"
                     )
                 }
-                SettingRow("目标保持率", detail: "希望复习过的词还记得多少。越高，复习得越勤。") {
+                SettingRow("目标保持率", detail: "越高，复习安排得越勤。") {
                     PillSegmentedControl(RetentionPreset.allCases, selection: retention) { $0.title }
                 }
             }
-            .padding(.top, ReadleSpacing.xl)
 
-            CardSection("文章") {
-                SettingRow("字号", detail: "文章正文的大小。") {
+            SettingsGroup("阅读辅助") {
+                ToggleRow("启动时打开每日文章", detail: "优先接着读学习路径中的下一篇。", isOn: model.setting(\.dailyArticleEnabled))
+                SettingRow("正文字号", detail: "只影响文章正文，不改变界面文字。") {
                     ValueStepper(
                         value: model.readingSize,
                         range: ReadingSize.range,
@@ -64,36 +63,28 @@ struct ReadingSettings: View {
                         increaseLabel: "放大字号"
                     )
                 }
-                ToggleRow("默认显示翻译", detail: "句子下方直接给出中文，不用再点开。", isOn: model.setting(\.showTranslation))
+                ToggleRow("默认显示翻译", detail: "阅读时在句子下方显示中文。", isOn: model.setting(\.showTranslation))
+                ToggleRow("自动生成记忆法", detail: "打开单词卡时生成。自己写的内容始终保留。", isOn: model.setting(\.autoGenerateMnemonics))
             }
-            .padding(.top, ReadleSpacing.xl)
         }
     }
 
     private var activitySplit: some View {
-        let minutes = model.settings.dailyMinutes
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("这 \(minutes.rawValue) 分钟这样分配")
-                .foregroundStyle(ReadleTheme.muted)
-            Grid(alignment: .leading, horizontalSpacing: 26, verticalSpacing: 4) {
-                GridRow {
-                    activity(.review, in: minutes)
-                    activity(.reading, in: minutes)
-                }
-                GridRow {
-                    activity(.listening, in: minutes)
-                    activity(.breakdown, in: minutes)
-                }
-            }
+        HStack(spacing: 14) {
+            activity(.review, in: model.settings.dailyMinutes)
+            activity(.reading, in: model.settings.dailyMinutes)
+            activity(.listening, in: model.settings.dailyMinutes)
+            activity(.breakdown, in: model.settings.dailyMinutes)
         }
-        .font(.callout)
     }
 
     private func activity(_ activity: StudyActivity, in option: DailyMinutesOption) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(activity.name).foregroundStyle(ReadleTheme.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(activity.name)
+                .font(.caption)
+                .foregroundStyle(ReadleTheme.secondary)
             Text("\(option.targetMinutes(for: activity)) 分钟")
-                .monospacedDigit()
+                .font(.callout.monospacedDigit())
                 .foregroundStyle(ReadleTheme.ink)
         }
     }

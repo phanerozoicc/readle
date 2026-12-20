@@ -60,6 +60,8 @@ public final class ReadleAppModel {
     @ObservationIgnored var studyTimer = StudyTimer()
     @ObservationIgnored var activityBeforeBackground: StudyActivity?
     @ObservationIgnored var phraseCardKeys: Set<String> = []
+    /// Automatic generation tries a failed word once per launch. The manual button can still retry it.
+    @ObservationIgnored var failedMnemonicWords: Set<String> = []
     @ObservationIgnored var widgetCards: [KnowledgeCard] = []
     @ObservationIgnored var widgetCardIndex = 0
     @ObservationIgnored var selectionGeneration = 0

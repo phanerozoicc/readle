@@ -21,7 +21,7 @@ struct ModelSettings: View {
     var body: some View {
         let backend = model.backend
         VStack(alignment: .leading, spacing: 0) {
-            CardSection("开关") {
+            SettingsGroup("语言模型") {
                 ToggleRow("启用语言模型", detail: "生成大白话讲解、助记、翻译和文章改写。", isOn: isEnabled)
                 if !backend.isEnabled {
                     Text("已关闭：点词只有词典释义，句子没有翻译和拆解，也不会发送任何内容。")
@@ -29,7 +29,7 @@ struct ModelSettings: View {
                 }
             }
 
-            CardSection("接口") {
+            SettingsGroup("连接") {
                 field("接口地址", text: $draft.address, prompt: Self.defaults.baseURL.absoluteString)
                 field("模型名称", text: $draft.modelName, prompt: Self.defaults.model)
                 keyRow
@@ -50,8 +50,8 @@ struct ModelSettings: View {
             .disabled(!backend.isEnabled)
             .padding(.top, ReadleSpacing.xl)
 
-            CardSection("什么时候发送内容", systemImage: "lock") {
-                Text("讲解、助记和翻译只发送当前这个词或这句话，复述点评发送你写下的句子。整篇文章只在你确认「改写」之后才发送。")
+            SettingsGroup("什么时候发送内容", systemImage: "lock") {
+                Text("讲解、助记和翻译只发送当前这个词或这句话，复述点评发送你写下的句子。整篇文章只在你确认改写，或打开已启用自动改写的新闻时才发送。")
                     .foregroundStyle(ReadleTheme.secondary)
             }
             .padding(.top, ReadleSpacing.xl)

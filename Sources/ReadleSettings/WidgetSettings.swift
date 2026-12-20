@@ -11,18 +11,15 @@ struct WidgetSettings: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ToggleRow("启用桌面浮动窗", detail: "主窗口关闭时，浮动窗留在桌面上。", isOn: model.setting(\.widgetEnabled))
-            SettingRow("悬浮窗内容", detail: "浮动窗里显示什么。") {
+        SettingsGroup("桌面浮动窗") {
+            ToggleRow("启用浮动窗", detail: "主窗口关闭时显示，重新打开主窗口时收起。", isOn: model.setting(\.widgetEnabled))
+            SettingRow("显示内容", detail: "选择浮动窗中默认展示的信息。") {
                 PillSegmentedControl(WidgetLayout.allCases, selection: model.setting(\.widgetLayout)) { $0.name }
             }
             .disabled(!model.settings.widgetEnabled)
-            .padding(.top, ReadleSpacing.l)
-
-            Text("打开主窗口后浮动窗自动收起。它不弹窗抢焦点，也不发出声音。")
-                .font(.callout)
-                .foregroundStyle(ReadleTheme.muted)
-                .padding(.top, ReadleSpacing.xl)
+            Text("浮动窗不会抢焦点，也不会发出声音。")
+                .font(.caption)
+                .foregroundStyle(ReadleTheme.secondary)
         }
     }
 }

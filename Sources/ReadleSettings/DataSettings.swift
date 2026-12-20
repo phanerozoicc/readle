@@ -16,12 +16,12 @@ struct DataSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardSection("本地存储") {
-                Text("所有数据都保存在这台 Mac 上：文章、单词、复习记录、助记和学习时长都在本地数据库里，不会上传到任何地方。")
+            SettingsGroup("本地存储") {
+                Text("文章、单词、复习记录、助记和学习时长都保存在这台 Mac 的本地数据库里。只有使用语言模型功能时，相关文本才会发往你配置的服务。")
                     .foregroundStyle(ReadleTheme.secondary)
             }
 
-            CardSection("备份") {
+            SettingsGroup("备份") {
                 Text("导出的 JSON 包含单词、复习进度、助记和学习记录，换一台 Mac 时可以导入。文章正文不在备份里。")
                     .foregroundStyle(ReadleTheme.secondary)
                 HStack(spacing: ReadleSpacing.s) {

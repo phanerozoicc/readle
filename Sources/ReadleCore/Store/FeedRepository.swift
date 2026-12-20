@@ -82,17 +82,20 @@ public struct SettingsRepository: Sendable {
         let values: [any DatabaseValueConvertible?] = [
             settings.dailyMinutes.rawValue, settings.newWordsPerDay, settings.reviewsPerDay, settings.targetRetention,
             settings.voiceLocale.rawValue, settings.speechSpeed.rawValue, settings.autoSpeakOnTap, settings.showTranslation,
-            settings.widgetEnabled, settings.widgetLayout.rawValue,
+            settings.widgetEnabled, settings.widgetLayout.rawValue, settings.dailyArticleEnabled,
+            settings.autoGenerateMnemonics, settings.autoRewriteNews,
         ]
         try db.execute(
             sql: """
-                INSERT INTO settings (id, dailyMinutes, newWordsPerDay, reviewsPerDay, targetRetention, voiceLocale, speechSpeed, autoSpeakOnTap, showTranslation, widgetEnabled, widgetLayout)
-                VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO settings (id, dailyMinutes, newWordsPerDay, reviewsPerDay, targetRetention, voiceLocale, speechSpeed, autoSpeakOnTap, showTranslation, widgetEnabled, widgetLayout, dailyArticleEnabled, autoGenerateMnemonics, autoRewriteNews)
+                VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     dailyMinutes = excluded.dailyMinutes, newWordsPerDay = excluded.newWordsPerDay, reviewsPerDay = excluded.reviewsPerDay,
                     targetRetention = excluded.targetRetention, voiceLocale = excluded.voiceLocale, speechSpeed = excluded.speechSpeed,
                     autoSpeakOnTap = excluded.autoSpeakOnTap, showTranslation = excluded.showTranslation,
-                    widgetEnabled = excluded.widgetEnabled, widgetLayout = excluded.widgetLayout
+                    widgetEnabled = excluded.widgetEnabled, widgetLayout = excluded.widgetLayout,
+                    dailyArticleEnabled = excluded.dailyArticleEnabled, autoGenerateMnemonics = excluded.autoGenerateMnemonics,
+                    autoRewriteNews = excluded.autoRewriteNews
                 """,
             arguments: StatementArguments(values))
     }

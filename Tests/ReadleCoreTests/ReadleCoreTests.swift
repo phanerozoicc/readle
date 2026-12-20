@@ -85,7 +85,7 @@ private func breakdown(
         let migrations = try await store.database.read { db in
             try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
         }
-        #expect(migrations == [ReadleStore.schemaVersion])
+        #expect(migrations == ["001_initial", ReadleStore.schemaVersion])
 
         var settings = AppSettings.default
         settings.newWordsPerDay = 7
@@ -522,10 +522,16 @@ private func breakdown(
         #expect(defaults.targetRetention == 0.9)
         #expect(defaults.dailyMinutes == .standard)
         #expect(defaults.voiceLocale == .british)
+        #expect(defaults.showTranslation)
+        #expect(defaults.dailyArticleEnabled)
+        #expect(defaults.autoGenerateMnemonics)
+        #expect(defaults.autoRewriteNews)
 
         var changed = AppSettings(
             dailyMinutes: .long, newWordsPerDay: 5, reviewsPerDay: 100, targetRetention: 0.85, voiceLocale: .american,
-            speechSpeed: .fast, autoSpeakOnTap: false, showTranslation: true, widgetEnabled: true, widgetLayout: .knowledge)
+            speechSpeed: .fast, autoSpeakOnTap: false, showTranslation: true,
+            dailyArticleEnabled: false, autoGenerateMnemonics: false, autoRewriteNews: false,
+            widgetEnabled: true, widgetLayout: .knowledge)
         try await made.store.settings.save(changed)
         let reopened = try ReadleStore(path: made.path, calendar: calendar)
         let loaded = try await reopened.settings.load()

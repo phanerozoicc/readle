@@ -16,6 +16,13 @@ extension ReadleAppModel {
         let panel = await makeWordPanel(range: range, in: prepared, showsPhrase: showsPhrase)
         guard generation == selectionGeneration else { return }
         wordPanel = panel
+        if settings.autoGenerateMnemonics, model != nil, !isGeneratingMnemonic,
+           case .word(let card) = panel.active, card.memoryAid?.tip == nil,
+           !failedMnemonicWords.contains(card.headword),
+           let senses = dictionary?.lookup(prepared.tagged[card.tokenIndex])?.entry.groups.flatMap(\.senses),
+           !senses.isEmpty {
+            await regenerateMnemonic()
+        }
     }
 
     public func showPhrase() {
@@ -44,17 +51,18 @@ extension ReadleAppModel {
         let token = prepared.tokens[tokenIndex]
         let lookup = dictionary?.lookup(prepared.tagged[tokenIndex])
         let entry = lookup?.entry
+        let headword = entry?.word ?? token.headword
         let part = token.partOfSpeech
         let labelled = part.isWord && part != .other ? part : nil
         let senses = SenseFormatting.split(entry?.groups(matching: labelled) ?? [])
         let sentenceIndex = prepared.sentenceIndex(containingToken: tokenIndex)
         let sentence = sentenceIndex.map { prepared.sentences[$0].text } ?? ""
         let translation = ((try? await store.breakdowns.cached(sentence: sentence, modelTag: modelTag)) ?? nil)?.translation
-        let mnemonics = (try? await store.mnemonics.mnemonics(for: token.headword)) ?? []
+        let mnemonics = (try? await store.mnemonics.mnemonics(for: headword)) ?? []
         return WordCard(
             tokenIndex: tokenIndex,
             surface: token.text,
-            headword: entry?.word ?? token.headword,
+            headword: headword,
             inflectionNote: lookup?.inflection?.note,
             phonetic: entry?.ipa,
             partOfSpeech: labelled,
@@ -254,8 +262,10 @@ extension ReadleAppModel {
             if let etymology = Self.etymologyText(output) {
                 _ = try await store.mnemonics.save(Mnemonic(word: card.headword, kind: .etymology, text: etymology, source: source), at: now)
             }
+            failedMnemonicWords.remove(card.headword)
             await loadWordPanel()
         } catch {
+            failedMnemonicWords.insert(card.headword)
             fail(error)
         }
     }

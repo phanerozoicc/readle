@@ -50,10 +50,19 @@ struct RootView: View {
     let model: ReadleAppModel
 
     @State private var section: Section = .today
+    @State private var settingsSection: SettingsScreen.Section
     @State private var showsDictation = false
     @State private var shadowingSentence: String?
     @State private var widget = WidgetPanelController()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(model: ReadleAppModel) {
+        self.model = model
+        let arguments = ProcessInfo.processInfo.arguments
+        let requested = arguments.first { $0.hasPrefix("--settings-section=") }?
+            .split(separator: "=", maxSplits: 1).last.map(String.init)
+        _settingsSection = State(initialValue: requested.flatMap(SettingsScreen.Section.init(rawValue:)) ?? .reading)
+    }
 
     enum Section: String, CaseIterable, Identifiable {
         case today, library, review, grammar, settings
@@ -88,6 +97,7 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(ReadleTheme.paper)
+        .environment(\.readleGlassStyle, ProcessInfo.processInfo.arguments.contains("--settings-preview") ? .opaque : .automatic)
         .overlay(alignment: .bottom) {
             if let toast = model.toast {
                 Toast(toast)
@@ -99,9 +109,34 @@ struct RootView: View {
         .task {
             await model.start()
             let args = ProcessInfo.processInfo.arguments
+            if model.currentArticle == nil, model.settings.dailyArticleEnabled, !model.needsOnboarding,
+               !args.contains("--settings-preview"), !args.contains("--widget-open") {
+                await model.openRecommendedArticle()
+            }
             if args.contains("--skip-onboarding") {
                 await model.skipPlacement()
-                await model.openRecommendedArticle()
+                if model.currentArticle == nil {
+                    await model.openRecommendedArticle()
+                }
+            }
+            if args.contains("--settings-preview") {
+                await model.skipPlacement()
+                section = .settings
+                if let screen = NSScreen.screens.first(where: { $0.frame.minX < 0 }) ?? NSScreen.screens.last,
+                   let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+                    let compact = args.contains("--settings-compact")
+                    window.setFrame(NSRect(
+                        x: screen.frame.minX + 80,
+                        y: screen.frame.minY + 180,
+                        width: compact ? 1000 : 1180,
+                        height: compact ? 700 : 780
+                    ), display: true)
+                }
+            }
+            if let path = args.first(where: { $0.hasPrefix("--settings-snapshot=") })?
+                .split(separator: "=", maxSplits: 1).last {
+                model.toast = nil
+                captureWindow(to: String(path))
             }
             if args.contains("--widget-open") {
                 var settings = model.settings
@@ -179,7 +214,26 @@ struct RootView: View {
         case .grammar:
             GrammarMapScreen(model: model)
         case .settings:
-            SettingsScreen(model: model)
+            SettingsScreen(model: model, section: settingsSection)
+        }
+    }
+}
+
+/// Captures Readle's own content view. No screen recording permission or other display is involved.
+@MainActor
+private func captureWindow(to path: String) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+        guard let window = NSApp.windows.first(where: { $0.canBecomeMain }),
+              let view = window.contentView,
+              let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: image)
+        guard let png = image.representation(using: .png, properties: [:]) else { return }
+        do {
+            try png.write(to: URL(fileURLWithPath: path), options: .atomic)
+            print("Captured Readle settings to \(path)")
+            NSApp.terminate(nil)
+        } catch {
+            print("Could not capture Readle settings: \(error.localizedDescription)")
         }
     }
 }

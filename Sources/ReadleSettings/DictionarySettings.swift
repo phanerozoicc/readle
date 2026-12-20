@@ -14,11 +14,11 @@ struct DictionarySettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardSection("状态") {
+            SettingsGroup("状态") {
                 status
             }
 
-            CardSection("安装") {
+            SettingsGroup("安装") {
                 Text("选一个 ecdict.csv 或 stardict.db 文件。导入要一两分钟，装好后立刻可以离线查词。")
                     .foregroundStyle(ReadleTheme.secondary)
                 HStack(spacing: ReadleSpacing.m) {
