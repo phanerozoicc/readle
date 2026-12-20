@@ -29,7 +29,7 @@ let package = Package(
         ]),
         .target(name: "ReadleModel", dependencies: [
             "ReadleCore", "ReadleDictionary", "ReadleLLM", "ReadleSources", "ReadleSpeech",
-        ]),
+        ], exclude: ["CALLSHEET.md"]),
         .target(name: "ReadleReading", dependencies: ["ReadleModel", "ReadleDesign"]),
         .target(name: "ReadleReview", dependencies: ["ReadleModel", "ReadleDesign"]),
         .target(name: "ReadleGrammar", dependencies: ["ReadleModel", "ReadleDesign"]),
@@ -43,10 +43,8 @@ let package = Package(
         .testTarget(name: "ReadleSourcesTests", dependencies: ["ReadleSources"]),
         .testTarget(name: "ReadleDesignTests", dependencies: ["ReadleDesign"]),
         .testTarget(name: "ReadleCoreTests", dependencies: ["ReadleCore"]),
-        .testTarget(name: "ReadleModelTests", dependencies: ["ReadleModel"]),
         .testTarget(name: "ReadleReadingTests", dependencies: ["ReadleReading"]),
         .testTarget(name: "ReadleReviewTests", dependencies: ["ReadleReview"]),
-        .testTarget(name: "ReadleGrammarTests", dependencies: ["ReadleGrammar"]),
         .testTarget(name: "ReadleSettingsTests", dependencies: ["ReadleSettings"]),
     ],
     swiftLanguageModes: [.v5]

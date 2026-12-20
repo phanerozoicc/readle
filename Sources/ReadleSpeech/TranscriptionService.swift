@@ -47,7 +47,7 @@ public enum TranscriptionError: LocalizedError, Sendable, Equatable {
 @MainActor
 public final class TranscriptionService: NSObject, SFSpeechRecognitionTaskDelegate {
     /// Whether the system can recognize English speech on this Mac now.
-    public nonisolated static var isAvailable: Bool {
+    public nonisolated static var canRecognize: Bool {
         SFSpeechRecognizer(locale: Locale(identifier: "en-US"))?.isAvailable == true
     }
 
