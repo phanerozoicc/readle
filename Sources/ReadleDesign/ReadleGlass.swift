@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// ImageRenderer and other offscreen renderers cannot capture the glass layer, so snapshots force the opaque fill through this.
-enum ReadleGlassStyle: Sendable {
+public enum ReadleGlassStyle: Sendable {
     case automatic
     case opaque
 }
@@ -10,7 +10,7 @@ private struct ReadleGlassStyleKey: EnvironmentKey {
     static let defaultValue: ReadleGlassStyle = .automatic
 }
 
-extension EnvironmentValues {
+public extension EnvironmentValues {
     var readleGlassStyle: ReadleGlassStyle {
         get { self[ReadleGlassStyleKey.self] }
         set { self[ReadleGlassStyleKey.self] = newValue }

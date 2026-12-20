@@ -1,16 +1,21 @@
 import SwiftUI
 
-enum PressFeedback {
+public enum PressFeedback {
     case fill(tint: Color, hover: Double, pressed: Double)
     case opacity(hover: Double, pressed: Double)
 }
 
 /// Hover and press feedback for the flat Readle buttons. The label supplies its own glass or fill.
-struct ReadlePressStyle: ButtonStyle {
+public struct ReadlePressStyle: ButtonStyle {
     let shape: AnyShape
-    var feedback: PressFeedback = .fill(tint: ReadleTheme.ink, hover: 0.06, pressed: 0.12)
+    var feedback: PressFeedback
 
-    func makeBody(configuration: Configuration) -> some View {
+    public init(shape: AnyShape, feedback: PressFeedback = .fill(tint: ReadleTheme.ink, hover: 0.06, pressed: 0.12)) {
+        self.shape = shape
+        self.feedback = feedback
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
         PressHighlight(
             label: configuration.label,
             shape: shape,
