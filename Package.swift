@@ -44,6 +44,10 @@ let package = Package(
         .testTarget(name: "ReadleDesignTests", dependencies: ["ReadleDesign"]),
         .testTarget(name: "ReadleCoreTests", dependencies: ["ReadleCore"]),
         .testTarget(name: "ReadleModelTests", dependencies: ["ReadleModel"]),
+        .testTarget(name: "ReadleReadingTests", dependencies: ["ReadleReading"]),
+        .testTarget(name: "ReadleReviewTests", dependencies: ["ReadleReview"]),
+        .testTarget(name: "ReadleGrammarTests", dependencies: ["ReadleGrammar"]),
+        .testTarget(name: "ReadleSettingsTests", dependencies: ["ReadleSettings"]),
     ],
     swiftLanguageModes: [.v5]
 )
