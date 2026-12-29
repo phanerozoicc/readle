@@ -81,13 +81,14 @@ struct FlowLayout: Layout {
         var baseline: CGFloat = 0
         var descent: CGFloat = 0
         for index in sizes.indices {
-            let added = (index > start ? spacing : 0) + sizes[index].width
+            var added = (index > start ? spacing : 0) + sizes[index].width
             if index > start, width + added > maxWidth {
                 rows.append(Row(indices: start..<index, width: width, baseline: baseline, descent: descent))
                 start = index
                 width = 0
                 baseline = 0
                 descent = 0
+                added = sizes[index].width
             }
             width += added
             baseline = max(baseline, baselines[index])

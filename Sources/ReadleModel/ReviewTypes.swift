@@ -68,9 +68,7 @@ public struct ReviewSession: Sendable, Equatable {
             againCount += 1
         }
         isRevealed = false
-        if index + 1 < items.count {
-            index += 1
-        }
+        index += 1
     }
 
     mutating func finish(remainingDue: Int) {

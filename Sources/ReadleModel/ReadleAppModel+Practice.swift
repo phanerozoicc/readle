@@ -108,7 +108,13 @@ extension ReadleAppModel {
 
     /// Microphone, system recognition, then the word-by-word comparison.
     public func recordShadowing() async {
-        guard let session = shadowing, case .recording = session.status else { return }
+        guard let session = shadowing else { return }
+        switch session.status {
+        case .playing, .recording:
+            return
+        case .ready, .compared, .failed:
+            break
+        }
         guard let transcription = services.transcription else {
             shadowing?.status = .failed("这台 Mac 没有语音识别服务")
             return
