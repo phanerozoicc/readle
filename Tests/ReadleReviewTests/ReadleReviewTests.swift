@@ -62,8 +62,8 @@ func flowRowsKeepExactFitTogetherAndWrapOverflow() {
 
 @Test
 func reviewSummaryCopyDistinguishesRememberedAndNoRememberedWords() {
-    let remembered = ReviewSummary(reviewed: 5, again: 2, remainingDue: 3)
-    let noRemembered = ReviewSummary(reviewed: 4, again: 4, remainingDue: 0)
+    let remembered = ReviewSummary(reviewed: 5, again: 2, remainingDue: 3, itemKinds: [.word])
+    let noRemembered = ReviewSummary(reviewed: 4, again: 4, remainingDue: 0, itemKinds: [.word])
     #expect(ReviewSummaryCopy.headline(remembered).lead == "今天又记住了 ")
     #expect(ReviewSummaryCopy.headline(remembered).count == 3)
     #expect(ReviewSummaryCopy.headline(remembered).tail == " 个词")
@@ -78,6 +78,37 @@ func reviewSummaryCopyDistinguishesRememberedAndNoRememberedWords() {
     #expect(ReviewSummaryCopy.detail(noRemembered) == [
         "一共复习了 4 个词。",
         "有几个词这次没想起来，过一会儿会再来一次，很正常。"
+    ])
+}
+
+@Test
+func sentenceReviewCopyUsesListeningAndSentenceLanguage() {
+    let item = ReviewItem(
+        id: 1, kind: .sentence, key: "A whole sentence.", form: .listening, prompt: "",
+        answer: "A whole sentence.", meaning: nil, sentence: "A whole sentence.", translation: "完整句子。", isNew: true
+    )
+    #expect(ReviewCardCopy.title(for: [.sentence]) == "句子复习")
+    #expect(ReviewCardCopy.title(for: [.word, .sentence]) == "词句复习")
+    #expect(ReviewCardCopy.guidance(for: item) == "听完整句话，先自己说一遍，再看答案。")
+    #expect(ReviewCardCopy.gradePrompt(for: item) == "这句话，你记得多清楚？")
+}
+
+@Test
+func sentenceAndMixedSummaryCopyNamesReviewedContent() {
+    let sentence = ReviewSummary(reviewed: 2, again: 1, remainingDue: 2, itemKinds: [.sentence])
+    let mixed = ReviewSummary(reviewed: 3, again: 0, remainingDue: 1, itemKinds: [.word, .sentence])
+    #expect(ReviewSummaryCopy.headline(sentence).lead == "今天又记住了 ")
+    #expect(ReviewSummaryCopy.headline(sentence).count == 1)
+    #expect(ReviewSummaryCopy.headline(sentence).tail == " 个句子")
+    #expect(ReviewSummaryCopy.detail(sentence) == [
+        "一共复习了 2 个句子。",
+        "有几句话这次没想起来，过一会儿会再来一次，很正常。",
+        "今天的复习量到这里，剩下的句子明天继续。"
+    ])
+    #expect(ReviewSummaryCopy.headline(mixed).tail == " 项复习内容")
+    #expect(ReviewSummaryCopy.detail(mixed) == [
+        "一共复习了 3 项复习内容。",
+        "今天的复习量到这里，剩下的复习内容明天继续。"
     ])
 }
 

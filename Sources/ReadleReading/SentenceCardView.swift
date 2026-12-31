@@ -51,10 +51,7 @@ struct SentenceCardView: View {
                 },
                 explanation: breakdown.patternExplanation.isEmpty ? nil : breakdown.patternExplanation,
                 grammar: grammarLabel(breakdown),
-                actions: [
-                    ReadleAction("听这句", systemImage: "speaker.wave.2") { model.playSentence(panel.sentenceIndex) },
-                    ReadleAction("跟读", systemImage: "headphones") { onShadowing(breakdown.sentence) },
-                ]
+                actions: sentenceActions
             )
             terms(breakdown)
                 .padding(.top, 18)
@@ -117,7 +114,7 @@ struct SentenceCardView: View {
                 .font(.subheadline)
                 .foregroundStyle(ReadleTheme.secondary)
                 .padding(.bottom, 14)
-            SentenceCardLayout(sentence: breakdown.sentence, translation: breakdown.translation)
+            SentenceCardLayout(sentence: breakdown.sentence, translation: breakdown.translation, actions: sentenceActions)
             if panel.status == .translationOnly {
                 TextLinkButton("再拆一次", systemImage: "arrow.clockwise", tint: ReadleTheme.secondary) {
                     Task { await model.retryBreakdown() }
@@ -125,10 +122,20 @@ struct SentenceCardView: View {
                 .padding(.top, 16)
             }
         } else {
-            SentenceCardLayout(sentence: panel.sentence)
+            SentenceCardLayout(sentence: panel.sentence, actions: sentenceActions)
             status
                 .padding(.top, 4)
         }
+    }
+
+    private var sentenceActions: [ReadleAction] {
+        [
+            ReadleAction("听这句", systemImage: "speaker.wave.2") { model.playSentence(panel.sentenceIndex) },
+            ReadleAction("跟读", systemImage: "headphones") { onShadowing(panel.sentence) },
+            ReadleAction("收藏整句", systemImage: "bookmark") {
+                Task { await model.addCurrentSentenceToReview() }
+            },
+        ]
     }
 
     private func grammarLabel(_ breakdown: SentenceBreakdown) -> String? {

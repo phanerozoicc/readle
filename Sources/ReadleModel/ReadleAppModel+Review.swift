@@ -10,7 +10,7 @@ extension ReadleAppModel {
             let queue = try await store.reviews.queue(newLimit: settings.newWordsPerDay, dueLimit: settings.reviewsPerDay, at: now)
             let cards = queue.dueCards + queue.newCards
             guard !cards.isEmpty else {
-                toast = "今天没有要复习的词"
+                toast = "今天没有要复习的内容"
                 await refreshDaily()
                 return
             }
@@ -25,13 +25,27 @@ extension ReadleAppModel {
         }
     }
 
+    /// Saves the selected source sentence as a listening-recall item for sentence review.
+    public func addCurrentSentenceToReview() async {
+        guard let panel = sentencePanel, let article = currentArticle else { return }
+        do {
+            _ = try await store.reviews.addCard(
+                kind: .sentence, key: panel.sentence, sentence: panel.sentence, articleID: article.id, at: now
+            )
+            toast = "已加入句子复习"
+            await refreshDaily()
+        } catch {
+            fail(error)
+        }
+    }
+
     /// 先想后看: the answer and the dictionary meaning appear, then the grade buttons.
     public func revealAnswer() {
         guard review?.current != nil else { return }
         review?.isRevealed = true
     }
 
-    /// Hands the grade to the scheduler. A word scheduled far enough out with a passing grade is mastered.
+    /// Schedules the current review item. Passing word cards can move their words to mastered.
     public func grade(_ grade: ReviewGrade) async {
         guard var session = review, session.isRevealed, let item = session.current else { return }
         do {
@@ -45,7 +59,7 @@ extension ReadleAppModel {
             let remaining = (try? await store.reviews.queue(newLimit: 0, dueLimit: settings.reviewsPerDay, at: now).dueCards.count) ?? 0
             session.finish(remainingDue: remaining)
             review = session
-            toast = "复习完成：\(session.answered) 个词"
+            toast = "复习完成：\(session.answered) 个项目"
         } else {
             review = session
             await presentReviewItem()
@@ -73,8 +87,23 @@ extension ReadleAppModel {
         }
     }
 
-    /// Every third card listens; the rest show the blanked sentence, or recall the word when it is not in it.
+    /// Word and phrase cards use context/listening/recall prompts; sentence cards use listening recall.
     func makeReviewItem(for card: ReviewCard, position: Int) async -> ReviewItem {
+        if card.kind == .sentence {
+            let translation = ((try? await store.breakdowns.cached(sentence: card.sourceSentence, modelTag: modelTag)) ?? nil)?.translation
+            return ReviewItem(
+                id: card.id,
+                kind: .sentence,
+                key: card.key,
+                form: .listening,
+                prompt: "",
+                answer: card.key,
+                meaning: nil,
+                sentence: card.sourceSentence,
+                translation: translation,
+                isNew: card.isNew
+            )
+        }
         let match = (try? await dictionary?.lookup(card.key)) ?? nil
         let forms = [card.key] + (dictionary?.inflectedForms(of: card.key) ?? [])
         let blanked = TextBlanking.blank(forms, in: card.contextSentence)

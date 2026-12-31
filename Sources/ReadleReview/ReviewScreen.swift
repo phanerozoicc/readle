@@ -25,7 +25,7 @@ extension ReviewGrade {
     }
 }
 
-/// Today's words, one at a time: remember first, look second, then say how well the word came back.
+/// Today's due and new review items, one at a time.
 public struct ReviewScreen: View {
     @Bindable private var model: ReadleAppModel
     /// False until this appearance's `startReview()` has answered, so a queue with nothing in it does not flash by first.
@@ -73,7 +73,7 @@ public struct ReviewScreen: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("词汇复习")
+                Text(title)
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(ReadleTheme.ink)
                 Text(guidance)
@@ -88,17 +88,22 @@ public struct ReviewScreen: View {
         }
     }
 
+    private var title: String {
+        guard let session = model.review else { return "复习" }
+        return ReviewCardCopy.title(for: Set(session.items.map(\.kind)))
+    }
+
     private var guidance: String {
         guard let session = model.review, let item = session.current else {
             return "从文章里认识，回到语境里记住。"
         }
-        return "第 \(session.index + 1) / \(session.total) 个 · \(item.form.guidance)"
+        return "第 \(session.index + 1) / \(session.total) 个 · \(ReviewCardCopy.guidance(for: item))"
     }
 
     private var emptyState: some View {
         let message = model.dueCount == 0
-            ? "目前没有待复习的词。\n读到想记住的单词时，点“加入复习”。"
-            : "今天的复习量已经完成了。\n剩下的词明天接着复习。"
+            ? "目前没有待复习的内容。\n在阅读时收藏想记住的单词、短语或句子。"
+            : "今天的复习量已经完成了。\n剩下的复习内容明天继续。"
         return EmptyState(systemImage: "leaf", message: message)
             .frame(maxHeight: .infinity)
     }
@@ -116,7 +121,7 @@ public struct ReviewScreen: View {
     }
 }
 
-/// One question: the sentence with its gap, then the answer, then the four grades.
+/// One review prompt, its revealed answer, and the four grades.
 private struct ReviewCard: View {
     let item: ReviewItem
     let isRevealed: Bool
@@ -157,22 +162,45 @@ private struct ReviewCard: View {
     }
 
     @ViewBuilder private var middle: some View {
-        if item.form != .recall {
-            headwordRow(showsSpeaker: true)
+        if item.kind == .sentence {
+            sentenceAnswer
+        } else {
+            if item.form != .recall {
+                headwordRow(showsSpeaker: true)
+            }
+            meaning.padding(.top, 10)
+            if item.form == .context {
+                if let translation = item.translation {
+                    Text(translation)
+                        .font(.subheadline)
+                        .foregroundStyle(ReadleTheme.secondary)
+                        .lineSpacing(6)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                }
+            } else {
+                contextBlock.padding(.top, 26)
+            }
         }
-        meaning.padding(.top, 10)
-        if item.form == .context {
+    }
+
+    private var sentenceAnswer: some View {
+        VStack(spacing: 12) {
+            Text(item.answer)
+                .font(ReadleTheme.readingFont(size: 22))
+                .foregroundStyle(ReadleTheme.ink)
+                .lineSpacing(7)
+                .multilineTextAlignment(.center)
             if let translation = item.translation {
                 Text(translation)
                     .font(.subheadline)
                     .foregroundStyle(ReadleTheme.secondary)
                     .lineSpacing(6)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 12)
             }
-        } else {
-            contextBlock.padding(.top, 26)
+            SecondaryPillButton("再听一遍", systemImage: "speaker.wave.2", action: onSpeak)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var contextSentence: some View {
@@ -262,7 +290,7 @@ private struct ReviewCard: View {
 
     private var grades: some View {
         VStack(spacing: 14) {
-            Text("这个词，你记得多清楚？")
+            Text(ReviewCardCopy.gradePrompt(for: item))
                 .font(.callout)
                 .foregroundStyle(ReadleTheme.secondary)
             GlassEffectContainer {
@@ -276,6 +304,28 @@ private struct ReviewCard: View {
             Text("按 1 到 4 也可以评分")
                 .font(.caption)
                 .foregroundStyle(ReadleTheme.muted)
+        }
+    }
+}
+
+
+enum ReviewCardCopy {
+    static func title(for kinds: Set<ReviewCardKind>) -> String {
+        if kinds == [.sentence] { return "句子复习" }
+        if kinds == [.phrase] { return "短语复习" }
+        if kinds.contains(.sentence) { return "词句复习" }
+        return kinds.isEmpty ? "复习" : "词汇复习"
+    }
+
+    static func guidance(for item: ReviewItem) -> String {
+        item.kind == .sentence ? "听完整句话，先自己说一遍，再看答案。" : item.form.guidance
+    }
+
+    static func gradePrompt(for item: ReviewItem) -> String {
+        switch item.kind {
+        case .word: "这个词，你记得多清楚？"
+        case .phrase: "这个短语，你记得多清楚？"
+        case .sentence: "这句话，你记得多清楚？"
         }
     }
 }
@@ -319,20 +369,42 @@ struct ReviewSummaryView: View {
 }
 
 enum ReviewSummaryCopy {
-    /// "今天又记住了 5 个词", or when nothing stuck today what was done: "今天复习了 4 个词".
     static func headline(_ summary: ReviewSummary) -> (lead: String, count: Int, tail: String) {
         let remembered = summary.reviewed - summary.again
-        return remembered > 0 ? ("今天又记住了 ", remembered, " 个词") : ("今天复习了 ", summary.reviewed, " 个词")
+        let count = remembered > 0 ? remembered : summary.reviewed
+        let lead = remembered > 0 ? "今天又记住了 " : "今天复习了 "
+        return (lead, count, " \(countUnit(summary.itemKinds))")
     }
 
     static func detail(_ summary: ReviewSummary) -> [String] {
-        var lines = ["一共复习了 \(summary.reviewed) 个词。"]
+        var lines = ["一共复习了 \(summary.reviewed) \(countUnit(summary.itemKinds))。"]
         if summary.again > 0 {
-            lines.append("有几个词这次没想起来，过一会儿会再来一次，很正常。")
+            lines.append(retryCopy(for: summary.itemKinds))
         }
         if summary.remainingDue > 0 {
-            lines.append("今天的复习量到这里，剩下的词明天继续。")
+            lines.append("今天的复习量到这里，剩下的\(itemLabel(summary.itemKinds))明天继续。")
         }
         return lines
+    }
+
+    private static func countUnit(_ kinds: Set<ReviewCardKind>) -> String {
+        if kinds == [.sentence] { return "个句子" }
+        if kinds == [.phrase] { return "个短语" }
+        if kinds == [.word] || kinds.isEmpty { return "个词" }
+        return "项复习内容"
+    }
+
+    private static func retryCopy(for kinds: Set<ReviewCardKind>) -> String {
+        if kinds == [.sentence] { return "有几句话这次没想起来，过一会儿会再来一次，很正常。" }
+        if kinds == [.phrase] { return "有几个短语这次没想起来，过一会儿会再来一次，很正常。" }
+        if kinds == [.word] || kinds.isEmpty { return "有几个词这次没想起来，过一会儿会再来一次，很正常。" }
+        return "有些复习内容这次没想起来，过一会儿会再来一次，很正常。"
+    }
+
+    private static func itemLabel(_ kinds: Set<ReviewCardKind>) -> String {
+        if kinds == [.sentence] { return "句子" }
+        if kinds.isEmpty || kinds == [.word] { return "词" }
+        if kinds == [.phrase] { return "短语" }
+        return "复习内容"
     }
 }

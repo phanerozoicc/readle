@@ -17,14 +17,14 @@ public struct ReviewItem: Sendable, Equatable, Identifiable {
     /// The review card's id.
     public let id: Int64
     public let kind: ReviewCardKind
-    /// Headword or phrase.
+    /// Headword, phrase, or the full source sentence for sentence review.
     public let key: String
     public let form: ReviewForm
-    /// The blanked sentence for `.context`, the word for `.recall`, empty for `.listening`.
+    /// The blanked sentence for `.context`, the word for `.recall`, or empty for `.listening`.
     public let prompt: String
-    /// What was blanked.
+    /// The recalled word, phrase, or full sentence.
     public let answer: String
-    /// Dictionary gloss, shown on reveal.
+    /// Dictionary gloss, shown on reveal for word review.
     public let meaning: String?
     /// The full source sentence.
     public let sentence: String
@@ -38,6 +38,8 @@ public struct ReviewSummary: Sendable, Equatable {
     public let again: Int
     /// Cards still due today after this session.
     public let remainingDue: Int
+    /// Kinds included in the finished session, for accurate summary wording.
+    public let itemKinds: Set<ReviewCardKind>
 }
 
 /// One sitting of review: due cards first, then new cards.
@@ -72,6 +74,11 @@ public struct ReviewSession: Sendable, Equatable {
     }
 
     mutating func finish(remainingDue: Int) {
-        summary = ReviewSummary(reviewed: answered, again: againCount, remainingDue: remainingDue)
+        summary = ReviewSummary(
+            reviewed: answered,
+            again: againCount,
+            remainingDue: remainingDue,
+            itemKinds: Set(items.map(\.kind))
+        )
     }
 }

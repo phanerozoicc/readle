@@ -12,9 +12,11 @@ private final class WorkflowSpeech: Speaking {
     var accent = SpeechAccent.british
     var speed = 1.0
     private var continuation: AsyncStream<SpeechEvent>.Continuation?
+    var spokenTexts: [String] = []
 
     func speak(_ text: String, from offset: Int) -> AsyncStream<SpeechEvent> {
-        AsyncStream { continuation in self.continuation = continuation }
+        spokenTexts.append(text)
+        return AsyncStream { continuation in self.continuation = continuation }
     }
 
     func speak(_ text: String, voice: VoiceLocale, rate: SpeechSpeed) async throws {}
@@ -207,6 +209,53 @@ struct AppWorkflowTests {
         let graded = try #require((try await model.store.reviews.all()).first)
         #expect(graded.lastGrade == .good)
         #expect(graded.firstStudiedAt != nil)
+    }
+
+    @Test @MainActor func savingSelectedSentenceCreatesAudibleSentenceReviewAndFinishes() async throws {
+        let speech = WorkflowSpeech()
+        let (model, defaults, path) = try makeWorkflowModel(speech: speech)
+        defer { defaults.removePersistentDomain(forName: defaults.description); try? FileManager.default.removeItem(atPath: path) }
+        let source = "Bright birds travel beyond the quiet hills."
+        let translation = "明亮的鸟儿飞过安静的山丘。"
+        let assessment = try await model.importText("Sentence review\n\n\(source)")
+        await model.openArticle(assessment.article.id)
+        await model.selectSentence(0)
+        let panel = try #require(model.sentencePanel)
+        #expect(panel.sentence == source)
+        _ = try await model.store.breakdowns.save(
+            SentenceBreakdown(
+                sentence: source, skeleton: [], pattern: nil, patternExplanation: "", modifiers: [], tense: nil,
+                voice: .active, tenseVoiceExplanation: "", translation: translation, explanation: "", tips: [],
+                modelTag: model.modelTag
+            ), at: model.now
+        )
+
+        await model.addCurrentSentenceToReview()
+        #expect(model.toast == "已加入句子复习")
+        await model.addCurrentSentenceToReview()
+        let cards = try await model.store.reviews.all()
+        #expect(cards.count == 1)
+        #expect(cards[0].kind == .sentence)
+        #expect(cards[0].key == source)
+        #expect(cards[0].sourceSentence == source)
+        #expect(cards[0].articleID == assessment.article.id)
+
+        await model.startReview()
+        let item = try #require(model.review?.current)
+        #expect(item.kind == .sentence)
+        #expect(item.form == .listening)
+        #expect(item.key == source)
+        #expect(item.answer == source)
+        #expect(item.prompt.isEmpty)
+        #expect(item.translation == translation)
+        #expect(speech.spokenTexts == [source])
+        model.revealAnswer()
+        await model.grade(.good)
+        let summary = try #require(model.review?.summary)
+        #expect(summary.itemKinds == [.sentence])
+        #expect(summary.reviewed == 1)
+        #expect(model.review?.isFinished == true)
+        #expect(model.toast == "复习完成：1 个项目")
     }
 
     @Test @MainActor func feedRefreshAndHeadlineOpenSavesNewsArticle() async throws {
